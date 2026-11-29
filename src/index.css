@@ -626,3 +626,26 @@ html,
 body {
   overflow-x: clip !important;
 }
+
+
+
+/* Smooth & lag-free scrolling */
+body {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile pe heavy backdrop-blur / large blurs ko light rakho taaki 60fps+ scroll mile */
+@media (max-width: 767px) {
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl,
+  .backdrop-blur-lg,
+  .backdrop-blur-md {
+    -webkit-backdrop-filter: blur(6px) !important;
+    backdrop-filter: blur(6px) !important;
+  }
+
+  [class*="blur-[1"] {
+    filter: blur(48px) !important;
+  }
+}
