@@ -12,17 +12,6 @@ const NAV_ITEMS = [
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 24);
-    };
-
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -38,54 +27,48 @@ const Navbar = () => {
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-[9990] transition-colors duration-300 ${
-          scrolled
-            ? "border-b border-white/10 bg-[#080808]/90"
-            : "bg-gradient-to-b from-black/75 to-transparent"
-        }`}
-      >
-        <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between px-4 sm:h-16 sm:px-8 lg:px-14">
-          {/* Brand Logo */}
+      <div className="pointer-events-none fixed top-3 left-0 right-0 z-[9990] flex justify-center px-4 sm:top-4 sm:px-6 lg:px-10">
+        <header className="pointer-events-auto flex h-12 w-full max-w-4xl items-center justify-between rounded-full border border-white/15 bg-[#111111]/95 px-3 shadow-[0_12px_35px_rgba(0,0,0,0.65)] sm:h-13 sm:px-5">
+          {/* Capsule Brand Logo */}
           <a
             href="#hero"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick("hero");
             }}
-            className="flex items-center gap-1 text-base font-black tracking-tight text-white sm:text-lg"
+            className="flex items-center gap-2 pl-1 text-sm font-black tracking-tight text-white sm:text-base"
           >
-            <span className="bg-gradient-to-br from-white via-[#E32636] to-[#ff6b78] bg-clip-text text-transparent">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E32636] text-xs font-black text-white">
               Y/
             </span>
-            <span className="text-xs font-bold tracking-[0.2em] text-white/80">
+            <span className="text-xs font-bold tracking-[0.16em] text-white/90">
               YASIR.DEV
             </span>
           </a>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-7 md:flex">
+          {/* Desktop Capsule Nav Links */}
+          <nav className="hidden items-center gap-5 md:flex">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.target}
                 type="button"
                 onClick={() => handleNavClick(item.target)}
-                className="text-xs font-semibold tracking-[0.14em] text-white/75 transition-colors hover:text-white"
+                className="text-xs font-semibold tracking-[0.12em] text-white/75 transition-colors hover:text-white"
               >
                 {item.label}
               </button>
             ))}
           </nav>
 
-          {/* Desktop CTA + Mobile Sidebar Toggle Icon */}
-          <div className="flex items-center gap-3">
+          {/* Desktop CTA + Mobile Capsule Menu Button */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => handleNavClick("contact")}
-              className="hidden items-center gap-1.5 rounded-full bg-[#E32636] px-4 py-1.5 text-[11px] font-bold tracking-[0.14em] text-white transition-transform hover:scale-[1.02] md:inline-flex"
+              className="hidden items-center gap-1 rounded-full bg-[#E32636] px-4 py-1.5 text-[11px] font-bold tracking-[0.14em] text-white transition-transform hover:scale-[1.03] md:inline-flex"
             >
               LET&apos;S TALK
-              <ArrowUpRight size={14} />
+              <ArrowUpRight size={13} />
             </button>
 
             <button
@@ -93,17 +76,17 @@ const Navbar = () => {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white transition-colors hover:border-[#E32636] hover:text-[#E32636] md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:border-[#E32636] hover:text-[#E32636] md:hidden"
             >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
-      {/* Mobile Sidebar Drawer */}
+      {/* Mobile Fullscreen Drawer */}
       {menuOpen && (
-        <div className="fixed inset-0 z-[9995] flex flex-col justify-between bg-[#080808] px-6 pt-20 pb-8 text-white md:hidden">
+        <div className="fixed inset-0 z-[9995] flex flex-col justify-between bg-[#080808] px-6 pt-24 pb-8 text-white md:hidden">
           <div className="flex flex-col gap-5">
             {NAV_ITEMS.map((item, idx) => (
               <button
