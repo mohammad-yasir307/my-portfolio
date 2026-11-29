@@ -9,11 +9,8 @@ import {
   Sparkles,
   Orbit,
   Zap,
-  MoveUpRight,
-  MessageCircle,
   Loader2,
   CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 
 import { FaGithub, FaInstagram, FaEnvelope } from "react-icons/fa";
@@ -62,6 +59,7 @@ const Contact = () => {
 
   // idle | sending | success | error
   const [status, setStatus] = useState("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -72,10 +70,7 @@ const Contact = () => {
     }));
   };
 
-  // The message is delivered straight to CONTACT_EMAIL (no mail app opens).
-  // FormSubmit.co is used for that: the FIRST submission sends you an
-  // activation email, click "Activate" once and every later message arrives
-  // in your inbox directly.
+  // PRIMARY: Web3Forms (mail seedha inbox me aata hai)
   const sendToWeb3Forms = async (payload, signal) => {
     const res = await fetch("https://api.web3forms.com/submit", {
       method: "POST",
@@ -96,9 +91,13 @@ const Contact = () => {
     } catch {
       data = null;
     }
+    if (!(res.ok && Boolean(data?.success))) {
+      console.error("Web3Forms response:", res.status, data || text);
+    }
     return res.ok && Boolean(data?.success);
   };
 
+  // BACKUP: FormSubmit.co (pehli baar activation mail aayegi, "Activate" dabana)
   const sendToFormSubmit = async (payload, signal) => {
     const res = await fetch(
       "https://formsubmit.co/ajax/yasiraman29@gmail.com",
@@ -127,14 +126,12 @@ const Contact = () => {
     event.preventDefault();
     if (status === "sending") return;
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 9000);
-
     const payload = {
       subject: `Portfolio Inquiry — ${formData.projectType || "General"}`,
       from_name: formData.name?.trim() || "Portfolio Visitor",
       name: formData.name?.trim() || "",
       email: formData.email?.trim() || "",
+      replyto: formData.email?.trim() || "",
       project_type: formData.projectType || "",
       message: formData.message?.trim() || "",
     };
@@ -142,29 +139,31 @@ const Contact = () => {
     setStatus("sending");
     setErrorMessage("");
 
-    try {
-      const ok = await sendToWeb3Forms(payload, controller.signal);
-      if (ok) {
-        setStatus("success");
-        setFormData(emptyForm);
-        return;
+    // Har service ka apna alag timeout
+    const trySend = async (fn) => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        return await fn(payload, controller.signal);
+      } catch (err) {
+        console.error("Send failed:", err);
+        return false;
+      } finally {
+        clearTimeout(timeoutId);
       }
+    };
 
-      const backupOk = await sendToFormSubmit(payload, controller.signal);
-      if (backupOk) {
-        setStatus("success");
-        setFormData(emptyForm);
-        return;
-      }
+    const ok =
+      (await trySend(sendToWeb3Forms)) || (await trySend(sendToFormSubmit));
 
-      throw new Error("Delivery failed");
-    } catch {
+    if (ok) {
+      setStatus("success");
+      setFormData(emptyForm);
+    } else {
       setStatus("error");
       setErrorMessage(
         "Direct send block ho raha hai. Neeche button se direct mail bhej sakta hai:",
       );
-    } finally {
-      clearTimeout(timeoutId);
     }
   };
 
@@ -1597,12 +1596,6 @@ const Contact = () => {
           }
         }
 
-
-        /* PERFORMANCE OPTIMIZATION
-           Big blur() filters + mix-blend-mode on huge, always-moving layers
-           were the main cause of the scroll lag here. The glow is now made
-           with plain radial gradients (same look, no blur work), and the
-           moving layers only use cheap transform animations. */
 
         /* PERFORMANCE OPTIMIZATION (60fps smooth scroll, same visual look) */
 
