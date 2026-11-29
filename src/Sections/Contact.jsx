@@ -61,6 +61,13 @@ const Contact = () => {
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
+  // "Other" select hone par user khud type kar sakta hai
+  const [customType, setCustomType] = useState("");
+  const isOtherType = formData.projectType === "Other";
+  const finalProjectType = isOtherType
+    ? customType.trim() || "Other"
+    : formData.projectType;
+
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -127,12 +134,12 @@ const Contact = () => {
     if (status === "sending") return;
 
     const payload = {
-      subject: `Portfolio Inquiry — ${formData.projectType || "General"}`,
+      subject: `Portfolio Inquiry — ${finalProjectType || "General"}`,
       from_name: formData.name?.trim() || "Portfolio Visitor",
       name: formData.name?.trim() || "",
       email: formData.email?.trim() || "",
       replyto: formData.email?.trim() || "",
-      project_type: formData.projectType || "",
+      project_type: finalProjectType || "",
       message: formData.message?.trim() || "",
     };
 
@@ -159,6 +166,7 @@ const Contact = () => {
     if (ok) {
       setStatus("success");
       setFormData(emptyForm);
+      setCustomType("");
     } else {
       setStatus("error");
       setErrorMessage(
@@ -635,17 +643,58 @@ const Contact = () => {
                       Website Development
                     </option>
 
+                    <option value="Portfolio Website">Portfolio Website</option>
+
+                    <option value="Business / Company Website">
+                      Business / Company Website
+                    </option>
+
+                    <option value="E-commerce Website">
+                      E-commerce Website
+                    </option>
+
+                    <option value="Landing Page">Landing Page</option>
+
+                    <option value="Web Application">Web Application</option>
+
                     <option value="Creative Portfolio">
                       Creative Portfolio
                     </option>
 
-                    <option value="Web Application">Web Application</option>
-
                     <option value="UI / UX Design">UI / UX Design</option>
 
-                    <option value="Other">Something Else</option>
+                    <option value="Website Redesign">Website Redesign</option>
+
+                    <option value="Animation / Motion Website">
+                      Animation / Motion Website
+                    </option>
+
+                    <option value="Bug Fix / Maintenance">
+                      Bug Fix / Maintenance
+                    </option>
+
+                    <option value="Other">Other (type your own)</option>
                   </select>
                 </div>
+
+                {isOtherType && (
+                  <div data-form-field className="contact-field">
+                    <label htmlFor="contact-custom" className="contact-label">
+                      YOUR PROJECT TYPE
+                    </label>
+
+                    <input
+                      id="contact-custom"
+                      type="text"
+                      value={customType}
+                      onChange={(e) => setCustomType(e.target.value)}
+                      placeholder="Type your project type..."
+                      maxLength={80}
+                      required
+                      className="contact-input"
+                    />
+                  </div>
+                )}
 
                 <div data-form-field className="contact-field">
                   <label htmlFor="contact-message" className="contact-label">
@@ -704,7 +753,7 @@ const Contact = () => {
                       <p>{errorMessage}</p>
                       <a
                         href={`mailto:yasiraman29@gmail.com?subject=${encodeURIComponent(
-                          `Portfolio Inquiry — ${formData.projectType || "General"}`,
+                          `Portfolio Inquiry — ${finalProjectType || "General"}`,
                         )}&body=${encodeURIComponent(
                           `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`,
                         )}`}
