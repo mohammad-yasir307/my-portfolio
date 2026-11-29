@@ -1,325 +1,143 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
 import { scrollToSection } from "./SmoothScroll";
 
-const navLinks = [
-  { label: "Home", id: "home" },
-  { label: "About", id: "about" },
-  { label: "Projects", id: "projects" },
-  { label: "Services", id: "services" },
-  { label: "Skills", id: "skills" },
+const NAV_ITEMS = [
+  { label: "Home", target: "hero" },
+  { label: "About", target: "about" },
+  { label: "Projects", target: "projects" },
+  { label: "Skills", target: "skills" },
+  { label: "Beyond Code", target: "beyond-code" },
 ];
 
-const glassSurface = `
-  relative isolate
-  border border-white/[0.10]
-  bg-[linear-gradient(135deg,rgba(255,255,255,0.105),rgba(255,255,255,0.025)_42%,rgba(12,12,12,0.55))]
-  backdrop-blur-[14px]
-  shadow-[0_12px_45px_rgba(0,0,0,0.42),inset_0_0_0_1px_rgba(255,255,255,0.025)]
-`;
-
-const GlassReflection = () => (
-  <>
-    <span className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(ellipse_at_15%_0%,rgba(255,255,255,0.13),transparent_42%),radial-gradient(ellipse_at_85%_100%,rgba(227,38,54,0.12),transparent_48%)]" />
-    <span className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-gradient-to-b from-white/[0.025] via-transparent to-black/20" />
-    <span className="pointer-events-none absolute inset-[1px] -z-10 rounded-[inherit] border border-white/[0.035]" />
-  </>
-);
-
 const Navbar = () => {
-  const [activeSection, setActiveSection] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const sections = navLinks
-      .map((link) => document.getElementById(link.id))
-      .filter(Boolean);
-
-    if (!sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-
-        if (visible[0]) {
-          setActiveSection(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-35% 0px -50% 0px",
-        threshold: [0, 0.2, 0.5, 0.8, 1],
-      }
-    );
-
-    sections.forEach((section) => observer.observe(section));
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const handleEscape = (event) => {
-      if (event.key === "Escape") setMenuOpen(false);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
     };
 
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Lock background scroll while full-screen mobile menu is open
   useEffect(() => {
-    if (!menuOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
+    document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = "";
     };
   }, [menuOpen]);
 
-  const navigateTo = (id) => {
-    setActiveSection(id);
+  const handleNavClick = (target) => {
     setMenuOpen(false);
-    scrollToSection(id);
+    scrollToSection(target);
   };
 
   return (
-    <header className="fixed left-0 right-0 top-3 z-[100] flex justify-center px-4 pt-2 sm:px-6 sm:pt-3">
-      {/* DESKTOP NAVBAR */}
-      <motion.nav
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: 0.7,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-        className={`
-          ${glassSurface}
-          hidden md:flex
-          h-[48px] items-center justify-between
-          gap-6 rounded-full px-5
-        `}
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-[9990] transition-colors duration-300 ${
+          scrolled
+            ? "border-b border-white/10 bg-[#080808]/90"
+            : "bg-gradient-to-b from-black/75 to-transparent"
+        }`}
       >
-        <GlassReflection />
+        <div className="mx-auto flex h-14 max-w-[1800px] items-center justify-between px-4 sm:h-16 sm:px-8 lg:px-14">
+          {/* Brand Logo */}
+          <a
+            href="#hero"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick("hero");
+            }}
+            className="flex items-center gap-1 text-base font-black tracking-tight text-white sm:text-lg"
+          >
+            <span className="bg-gradient-to-br from-white via-[#E32636] to-[#ff6b78] bg-clip-text text-transparent">
+              Y/
+            </span>
+            <span className="text-xs font-bold tracking-[0.2em] text-white/80">
+              YASIR.DEV
+            </span>
+          </a>
 
-        <button
-          onClick={() => navigateTo("home")}
-          aria-label="Go to home"
-          className="flex shrink-0 items-center justify-center rounded-full px-2 text-lg font-bold tracking-[-0.08em] text-white"
-        >
-          Y<span className="text-[#E32636]">/</span>
-        </button>
-
-        <div className="flex items-center gap-2">
-          {navLinks.map((link) => {
-            const isActive = activeSection === link.id;
-
-            return (
-              <motion.button
-                key={link.id}
-                onClick={() => navigateTo(link.id)}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.96 }}
-                className={`
-                  relative flex shrink-0
-                  items-center justify-center
-                  whitespace-nowrap rounded-full
-                  px-4 py-1.5
-                  text-xs font-medium tracking-wide
-                  transition-colors duration-300
-                  ${isActive ? "text-white" : "text-[#B0A9AA] hover:text-white"}
-                `}
+          {/* Desktop Navigation */}
+          <nav className="hidden items-center gap-7 md:flex">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.target}
+                type="button"
+                onClick={() => handleNavClick(item.target)}
+                className="text-xs font-semibold tracking-[0.14em] text-white/75 transition-colors hover:text-white"
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="active-nav"
-                    transition={{
-                      type: "spring",
-                      stiffness: 350,
-                      damping: 30,
-                    }}
-                    className="absolute inset-0 rounded-full border border-[#FF4545]/20 bg-[#E32636]/20 shadow-[inset_0_0_15px_rgba(227,38,54,0.12)]"
-                  />
-                )}
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
-                <span className="relative z-10">{link.label}</span>
-              </motion.button>
-            );
-          })}
+          {/* Desktop CTA + Mobile Sidebar Toggle Icon */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => handleNavClick("contact")}
+              className="hidden items-center gap-1.5 rounded-full bg-[#E32636] px-4 py-1.5 text-[11px] font-bold tracking-[0.14em] text-white transition-transform hover:scale-[1.02] md:inline-flex"
+            >
+              LET&apos;S TALK
+              <ArrowUpRight size={14} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white transition-colors hover:border-[#E32636] hover:text-[#E32636] md:hidden"
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
+      </header>
 
-        <motion.button
-          onClick={() => navigateTo("contact")}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.96 }}
-          className="ml-1 flex h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-br from-[#FF4545] to-[#B81025] px-4 text-[10px] font-semibold tracking-wider text-white shadow-[0_3px_18px_rgba(227,38,54,0.25)]"
-        >
-          <span>LET'S TALK</span>
-          <ArrowUpRight size={14} />
-        </motion.button>
-      </motion.nav>
-
-      {/* MOBILE TOP BAR (stays above full-screen menu) */}
-      <div className="relative z-[120] w-full max-w-[420px] md:hidden">
-        <motion.div
-          initial={{ opacity: 0, y: -15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className={`
-            ${glassSurface}
-            flex h-[46px] w-full
-            items-center justify-between
-            rounded-full px-4
-          `}
-        >
-          <GlassReflection />
-
-          <button
-            onClick={() => navigateTo("home")}
-            aria-label="Go to home"
-            className="rounded-full px-2 text-lg font-bold tracking-[-0.08em] text-white"
-          >
-            Y<span className="text-[#E32636]">/</span>
-          </button>
-
-          <motion.button
-            whileTap={{ scale: 0.92 }}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-[#FF4545] to-[#B81025] p-1.5 text-white shadow-[0_2px_15px_rgba(227,38,54,0.35)]"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={menuOpen ? "close" : "menu"}
-                initial={{ opacity: 0, rotate: -90 }}
-                animate={{ opacity: 1, rotate: 0 }}
-                exit={{ opacity: 0, rotate: 90 }}
-                transition={{ duration: 0.2 }}
-                className="flex items-center justify-center"
+      {/* Mobile Sidebar Drawer */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-[9995] flex flex-col justify-between bg-[#080808] px-6 pt-20 pb-8 text-white md:hidden">
+          <div className="flex flex-col gap-5">
+            {NAV_ITEMS.map((item, idx) => (
+              <button
+                key={item.target}
+                type="button"
+                onClick={() => handleNavClick(item.target)}
+                className="flex items-baseline justify-between border-b border-white/10 pb-3 text-left"
               >
-                {menuOpen ? <X size={16} /> : <Menu size={16} />}
-              </motion.span>
-            </AnimatePresence>
-          </motion.button>
-        </motion.div>
-      </div>
+                <span className="text-2xl font-black tracking-tight text-white">
+                  {item.label}
+                </span>
+                <span className="text-xs font-semibold tracking-widest text-[#E32636]">
+                  0{idx + 1}
+                </span>
+              </button>
+            ))}
 
-      {/* FULL-SCREEN MOBILE MENU OVERLAY */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: "-4%" }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: "-4%" }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="
-              fixed inset-0 z-[110]
-              flex h-[100dvh] w-full flex-col justify-between
-              overflow-hidden bg-[#080808]/95
-              px-6 pt-24 pb-8 text-white
-              backdrop-blur-2xl md:hidden
-            "
-          >
-            {/* Subtle ambient glow */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10"
-              style={{
-                background:
-                  "radial-gradient(circle at 85% 15%, rgba(227,38,54,0.18), transparent 45%), radial-gradient(circle at 15% 85%, rgba(227,38,54,0.10), transparent 45%)",
-              }}
-            />
+            <button
+              type="button"
+              onClick={() => handleNavClick("contact")}
+              className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-[#E32636] px-6 py-3 text-xs font-bold tracking-[0.16em] text-white"
+            >
+              LET&apos;S TALK
+              <ArrowUpRight size={15} />
+            </button>
+          </div>
 
-            {/* Top label bar */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <span className="text-[10px] font-bold tracking-[0.28em] text-white/50">
-                EXPLORE
-              </span>
-
-              <span className="inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-green-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-400" />
-                AVAILABLE
-              </span>
-            </div>
-
-            {/* Full-screen numbered nav links */}
-            <nav className="my-auto flex flex-col gap-1 py-4">
-              {navLinks.map((link, index) => {
-                const isActive = activeSection === link.id;
-
-                return (
-                  <motion.button
-                    key={link.id}
-                    initial={{ opacity: 0, x: -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -10 }}
-                    transition={{
-                      delay: 0.04 + index * 0.05,
-                      duration: 0.35,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    onClick={() => navigateTo(link.id)}
-                    className={`
-                      group flex w-full items-center justify-between
-                      rounded-2xl px-4 py-3.5 text-left
-                      transition-colors duration-300
-                      ${
-                        isActive
-                          ? "bg-[#E32636]/15 text-white"
-                          : "text-white/65 hover:bg-white/[0.04] hover:text-white"
-                      }
-                    `}
-                  >
-                    <div className="flex items-baseline gap-4">
-                      <span
-                        className={`text-xs font-bold tracking-widest ${
-                          isActive ? "text-[#E32636]" : "text-white/30"
-                        }`}
-                      >
-                        0{index + 1}
-                      </span>
-
-                      <span className="text-2xl font-black uppercase tracking-tight">
-                        {link.label}
-                      </span>
-                    </div>
-
-                    {isActive ? (
-                      <span className="h-2 w-2 rounded-full bg-[#E32636] shadow-[0_0_12px_#E32636]" />
-                    ) : (
-                      <ArrowUpRight
-                        size={18}
-                        className="text-white/25 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white/70"
-                      />
-                    )}
-                  </motion.button>
-                );
-              })}
-            </nav>
-
-            {/* Bottom CTA + Brand */}
-            <div className="border-t border-white/10 pt-5">
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={() => navigateTo("contact")}
-                className="flex h-[52px] w-full items-center justify-between rounded-2xl border border-white/15 bg-gradient-to-br from-[#FF4545] to-[#B81025] px-5 text-xs font-bold tracking-[0.18em] text-white shadow-[0_8px_25px_rgba(227,38,54,0.3)]"
-              >
-                <span>LET'S TALK</span>
-                <ArrowUpRight size={18} />
-              </motion.button>
-
-              <p className="mt-4 text-center text-[10px] tracking-[0.25em] text-white/35">
-                YASIR.DEV · CREATIVE DEVELOPER
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+          <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/50">
+            <span>yasiraman29@gmail.com</span>
+            <span>@callme__yasir</span>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
