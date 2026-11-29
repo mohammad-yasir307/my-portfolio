@@ -620,3 +620,9 @@ section
   box-shadow: 0 8px 24px rgba(227, 38, 54, 0.12) !important;
   border-color: rgba(227, 38, 54, 0.35) !important;
 }
+
+
+html,
+body {
+  overflow-x: clip !important;
+}
