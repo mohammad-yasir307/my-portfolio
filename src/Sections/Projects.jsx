@@ -29,8 +29,8 @@ const getMountMask = (p) => {
   return mask;
 };
 
-const getActiveIndex = (p, hold) =>
-  Math.min(TOTAL - 1, Math.max(0, Math.floor(p + (1 - hold) / 2)));
+const getActiveIndex = (p) =>
+  Math.min(TOTAL - 1, Math.max(0, Math.round(p)));
 
 const bgFor = ({ base, glow, glow2 }) =>
   `radial-gradient(ellipse 80% 60% at 18% 12%, ${glow}30, transparent 60%), radial-gradient(ellipse 70% 65% at 88% 92%, ${glow2}80, transparent 62%), ${base}`;
@@ -295,7 +295,7 @@ const Projects = () => {
           relative z-10 mx-auto
           flex h-full w-full max-w-[1800px]
           flex-col
-          px-4 pt-16 pb-4
+          px-4 pt-[74px] pb-4
           sm:px-10 sm:py-6
           lg:px-16 lg:py-8
         "

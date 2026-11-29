@@ -136,33 +136,13 @@ const BeyondCode = () => {
           pin: true,
           pinSpacing: true,
           scrub: true,
-          pinType: "fixed",
-          anticipatePin: 1,
+          pinType: isMobile ? "transform" : "fixed",
+          anticipatePin: isMobile ? 0 : 1,
           invalidateOnRefresh: true,
         },
       });
 
       timeline.to({}, { duration: TOTAL_DURATION }, 0);
-
-      const firstHeading = slides[0].querySelectorAll(".beyond-letter");
-
-      timeline.fromTo(
-        firstHeading,
-        {
-          yPercent: 110,
-          rotateX: -65,
-          autoAlpha: 0,
-        },
-        {
-          yPercent: 0,
-          rotateX: 0,
-          autoAlpha: 1,
-          stagger: HEADING_STAGGER,
-          duration: 0.65,
-          ease: "power3.out",
-        },
-        0
-      );
 
       progressBars.forEach((bar, index) => {
         const start = index * SLIDE_DURATION;

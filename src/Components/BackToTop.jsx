@@ -57,10 +57,11 @@ const BackToTop = () => {
       onClick={() => scrollToSection("home")}
       tabIndex={visible ? 0 : -1}
       className={`
-        fixed bottom-5 right-5 z-[9985] flex h-12 w-12 items-center justify-center
+        fixed bottom-16 right-4 z-[9985] flex h-10 w-10 items-center justify-center
         rounded-full border border-white/15 bg-black/60 text-white
         transition-all duration-500 hover:border-[#E32636]/60 hover:text-[#E32636]
         sm:bottom-7 sm:right-7
+        sm:h-12 sm:w-12
         ${visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}
       `}
     >
