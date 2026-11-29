@@ -76,86 +76,180 @@ const Contact = () => {
   // FormSubmit.co is used for that: the FIRST submission sends you an
   // activation email, click "Activate" once and every later message arrives
   // in your inbox directly.
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    if (status === "sending") return;
-
-    const accessKey = "4e8bbefd-b2db-417a-bbb5-2b9d367f194d";
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-    setStatus("sending");
-    setErrorMessage("");
-
+  const sendToWeb3Forms = async (payload, signal) => {
+    const res = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      signal,
+      body: JSON.stringify({
+        access_key: "4e8bbefd-b2db-417a-bbb5-2b9d367f194d",
+        ...payload,
+      }),
+    });
+    const text = await res.text();
+    let data = null;
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+    return res.ok && Boolean(data?.success);
+  };
+
+  const sendToFormSubmit = async (payload, signal) => {
+    const res = await fetch(
+      "https://formsubmit.co/ajax/yasiraman29@gmail.com",
+      {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        signal: controller.signal,
+        signal,
         body: JSON.stringify({
-          access_key: accessKey,
-          subject: `Portfolio Inquiry — ${formData.projectType || "General"}`,
-          from_name: formData.name || "Portfolio Visitor",
-          name: formData.name?.trim() || "",
-          email: formData.email?.trim() || "",
-          project_type: formData.projectType || "",
-          message: formData.message?.trim() || "",
+          _subject: payload.subject,
+          name: payload.name,
+          email: payload.email,
+          project_type: payload.project_type,
+          message: payload.message,
+          _template: "table",
         }),
-      });
+      },
+    );
+    const data = await res.json().catch(() => null);
+    return res.ok && (data?.success === true || data?.success === "true");
+  };
 
-      const rawText = await response.text();
-      let data = null;
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (status === "sending") return;
 
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        data = null;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 9000);
+
+    const payload = {
+      subject: `Portfolio Inquiry — ${formData.projectType || "General"}`,
+      from_name: formData.name?.trim() || "Portfolio Visitor",
+      name: formData.name?.trim() || "",
+      email: formData.email?.trim() || "",
+      project_type: formData.projectType || "",
+      message: formData.message?.trim() || "",
+    };
+
+    setStatus("sending");
+    setErrorMessage("");
+
+    try {
+      const ok = await sendToWeb3Forms(payload, controller.signal);
+      if (ok) {
+        setStatus("success");
+        setFormData(emptyForm);
+        return;
       }
 
-      if (!response.ok || !data?.success) {
-        throw new Error(
-          data?.message ||
-            "Could not send right now. Please email me directly at yasiraman29@gmail.com"
-        );
+      const backupOk = await sendToFormSubmit(payload, controller.signal);
+      if (backupOk) {
+        setStatus("success");
+        setFormData(emptyForm);
+        return;
       }
 
-      setStatus("success");
-      setFormData(emptyForm);
-    } catch (err) {
+      throw new Error("Delivery failed");
+    } catch {
       setStatus("error");
-      if (err?.name === "AbortError") {
-        setErrorMessage(
-          "Request timeout ho gaya. Network ya ad-blocker check kar, ya direct yasiraman29@gmail.com pe mail kar."
-        );
-      } else {
-        setErrorMessage(
-          err?.message ||
-            "Could not send right now. Please email me directly at yasiraman29@gmail.com"
-        );
-      }
+      setErrorMessage(
+        "Direct send block ho raha hai. Neeche button se direct mail bhej sakta hai:",
+      );
     } finally {
       clearTimeout(timeoutId);
     }
   };
 
   useGSAP(
-  () => {
-    const section = sectionRef.current;
+    () => {
+      const section = sectionRef.current;
 
-    if (!section) return;
+      if (!section) return;
 
-    const revealElements = gsap.utils.toArray(
-      "[data-contact-reveal]",
-      section
-    );
+      const revealElements = gsap.utils.toArray(
+        "[data-contact-reveal]",
+        section,
+      );
 
-    revealElements.forEach((element) => {
+      revealElements.forEach((element) => {
+        gsap.fromTo(
+          element,
+          {
+            y: 35,
+            opacity: 0,
+          },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.8,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: element,
+              start: "top 85%",
+              toggleActions: "play none none none",
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+      });
+
+      const headingLines = gsap.utils.toArray("[data-heading-line]", section);
+
       gsap.fromTo(
-        element,
+        headingLines,
+        {
+          yPercent: 110,
+          opacity: 0,
+        },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.9,
+          stagger: 0.12,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: headingRef.current,
+            start: "top 85%",
+            toggleActions: "play none none none",
+          },
+        },
+      );
+
+      const formFields = gsap.utils.toArray(
+        "[data-form-field]",
+        formRef.current,
+      );
+
+      gsap.fromTo(
+        formFields,
+        {
+          y: 18,
+          opacity: 0,
+        },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.08,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: formRef.current,
+            start: "top 82%",
+            toggleActions: "play none none none",
+          },
+        },
+      );
+
+      gsap.fromTo(
+        footerTextRef.current,
         {
           y: 35,
           opacity: 0,
@@ -163,93 +257,22 @@ const Contact = () => {
         {
           y: 0,
           opacity: 1,
-          duration: 0.8,
+          duration: 0.9,
           ease: "power3.out",
           scrollTrigger: {
-            trigger: element,
-            start: "top 85%",
+            trigger: footerTextRef.current,
+            start: "top 90%",
             toggleActions: "play none none none",
-            invalidateOnRefresh: true,
           },
-        }
+        },
       );
-    });
-
-    const headingLines = gsap.utils.toArray(
-      "[data-heading-line]",
-      section
-    );
-
-    gsap.fromTo(
-      headingLines,
-      {
-        yPercent: 110,
-        opacity: 0,
-      },
-      {
-        yPercent: 0,
-        opacity: 1,
-        duration: 0.9,
-        stagger: 0.12,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: headingRef.current,
-          start: "top 85%",
-          toggleActions: "play none none none",
-        },
-      }
-    );
-
-    const formFields = gsap.utils.toArray(
-      "[data-form-field]",
-      formRef.current
-    );
-
-    gsap.fromTo(
-      formFields,
-      {
-        y: 18,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.55,
-        stagger: 0.08,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: formRef.current,
-          start: "top 82%",
-          toggleActions: "play none none none",
-        },
-      }
-    );
-
-    gsap.fromTo(
-      footerTextRef.current,
-      {
-        y: 35,
-        opacity: 0,
-      },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.9,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: footerTextRef.current,
-          start: "top 90%",
-          toggleActions: "play none none none",
-        },
-      }
-    );
-  },
-  {
-    scope: sectionRef,
-    dependencies: [],
-    revertOnUpdate: true,
-  }
-);
+    },
+    {
+      scope: sectionRef,
+      dependencies: [],
+      revertOnUpdate: true,
+    },
+  );
 
   return (
     <section
@@ -678,11 +701,20 @@ const Contact = () => {
                   )}
 
                   {status === "error" && (
-  <p className="mt-3 text-xs text-red-400">
-    {errorMessage ||
-      "Could not send right now. Please email me directly at yasiraman29@gmail.com"}
-  </p>
-)}
+                    <div className="mt-3 space-y-2 text-xs text-red-400">
+                      <p>{errorMessage}</p>
+                      <a
+                        href={`mailto:yasiraman29@gmail.com?subject=${encodeURIComponent(
+                          `Portfolio Inquiry — ${formData.projectType || "General"}`,
+                        )}&body=${encodeURIComponent(
+                          `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`,
+                        )}`}
+                        className="inline-block rounded-full border border-white/20 bg-white/10 px-4 py-1.5 font-semibold text-white hover:border-[#E32636]"
+                      >
+                        Open Mail App → yasiraman29@gmail.com
+                      </a>
+                    </div>
+                  )}
 
                   {(status === "idle" || status === "sending") && (
                     <p className="text-center text-[10px] leading-5 text-[#788391]">
@@ -718,28 +750,28 @@ const Contact = () => {
 
           <div className="overflow-hidden">
             <h2
-  ref={footerTextRef}
-  className="chrome-footer select-none whitespace-nowrap text-center text-[17vw] font-black leading-none tracking-[-0.09em]"
->
-  <span className="footer-3d" aria-label="YASIR.">
-    {Array.from({ length: FOOTER_DEPTH + 1 }, (_, i) => (
-      <span
-        key={i}
-        aria-hidden="true"
-        className={`footer-3d-layer ${
-          i === 0
-            ? "footer-3d-front"
-            : i === FOOTER_DEPTH
-            ? "footer-3d-back"
-            : "footer-3d-side"
-        }`}
-        style={{ "--i": i }}
-      >
-        YASIR.
-      </span>
-    ))}
-  </span>
-</h2>
+              ref={footerTextRef}
+              className="chrome-footer select-none whitespace-nowrap text-center text-[17vw] font-black leading-none tracking-[-0.09em]"
+            >
+              <span className="footer-3d" aria-label="YASIR.">
+                {Array.from({ length: FOOTER_DEPTH + 1 }, (_, i) => (
+                  <span
+                    key={i}
+                    aria-hidden="true"
+                    className={`footer-3d-layer ${
+                      i === 0
+                        ? "footer-3d-front"
+                        : i === FOOTER_DEPTH
+                          ? "footer-3d-back"
+                          : "footer-3d-side"
+                    }`}
+                    style={{ "--i": i }}
+                  >
+                    YASIR.
+                  </span>
+                ))}
+              </span>
+            </h2>
           </div>
 
           <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/[0.09] py-6 sm:flex-row sm:items-center">
