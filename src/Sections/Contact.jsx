@@ -81,45 +81,54 @@ const Contact = () => {
 
     if (status === "sending") return;
 
+    const accessKey = 
+    import.meta.env.VITE_WEB3FORMS_KEY || "4e8bbefd-b2db-417a-bbb5-2b9d367f194d";
+
+    if (!accessKey || accessKey === "4e8bbefd-b2db-417a-bbb5-2b9d367f194d") {
+      setStatus("error");
+      setErrorMessage(
+        "Web3Forms Access key is not set. Please enter your access key in contact.jsx"
+      );
+      return;
+    }
+
     setStatus("sending");
+    setErrorMessage("");
 
     try {
-      const response = await fetch(
-        `https://formsubmit.co/ajax/${CONTACT_EMAIL}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            "Project Type": formData.projectType,
-            message: formData.message,
-            _subject: `Portfolio enquiry: ${formData.projectType} (${formData.name})`,
-            _template: "table",
-            _captcha: "false",
-          }),
-        }
-      );
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: accessKey,
+          botcheck: "",
+          subject: `Portfolio enquiry: ${formData.projectType || "General"} (${formData.name || "Visitor"})`,
+          from_name: formData.name || "Portfolio Visitor",
+          name: formData.name,
+          email: formData.email,
+          project_type: formData.projectType,
+          message: formData.message,
+        }),
+      });
 
       const result = await response.json();
 
-      if (
-        !response.ok ||
-        result.success === false ||
-        result.success === "false"
-      ) {
-        throw new Error("Message was not sent");
+      if(!response.ok || !result.success) {
+        throw new Error(result?.message || "Message could not be delivered.");
       }
 
       setStatus("success");
       setFormData(emptyForm);
-    } catch {
+    } catch (err) {
       setStatus("error");
-    }
-  };
+      setErrorMessage(
+        err?.message || "Could not send right now. Please email me directly at yasiraman29@gmail.com"
+      );
+    };
+  }
 
   useGSAP(
   () => {

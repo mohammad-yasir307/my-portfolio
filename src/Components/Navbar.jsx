@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { scrollToSection } from "./SmoothScroll";
 
@@ -9,6 +10,58 @@ const NAV_ITEMS = [
   { label: "Skills", target: "skills" },
   { label: "Beyond Code", target: "beyond-code" },
 ];
+
+const drawerVariants = {
+  hidden: {
+    opacity: 0,
+    x: "100%",
+  },
+  visible: {
+    opacity: 1,
+    x: 0,
+    transition: {
+      duration: 0.42,
+      ease: [0.22, 1, 0.36, 1],
+      when: "beforeChildren",
+      staggerChildren: 0.06,
+      delayChildren: 0.08,
+    },
+  },
+  exit: {
+    opacity: 0,
+    x: "100%",
+    transition: {
+      duration: 0.3,
+      ease: [0.4, 0, 0.2, 1],
+      when: "afterChildren",
+      staggerChildren: 0.03,
+      staggerDirection: -1,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: {
+    opacity: 0,
+    x: 28,
+  },
+  visible: {
+    opacity: 1,
+    x: 0,
+    transition: {
+      duration: 0.35,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+  exit: {
+    opacity: 0,
+    x: 16,
+    transition: {
+      duration: 0.2,
+      ease: [0.4, 0, 1, 1],
+    },
+  },
+};
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,78 +137,113 @@ const Navbar = () => {
               <ArrowUpRight size={13} />
             </button>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.9 }}
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:border-[#E32636] hover:text-[#E32636] md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#E32636]/20 hover:text-[#E32636] md:hidden"
             >
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
+            </motion.button>
           </div>
         </header>
       </div>
 
-      {/* Mobile Sidebar Drawer with Dedicated Close Button */}
-      {menuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-          className="fixed inset-0 z-[9995] flex flex-col justify-between bg-[#080808]/95 px-6 pt-6 pb-8 text-white md:hidden"
-        >
-          <div>
-            {/* Top Bar Inside Sidebar with Close Button */}
-            <div className="mb-8 flex items-center justify-between">
-              <span className="text-xs font-bold tracking-[0.22em] text-white/60">
-                NAVIGATION
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setMenuOpen(false)}
-                aria-label="Close sidebar"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:border-[#E32636] hover:bg-[#E32636]/20 hover:text-[#E32636]"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              {NAV_ITEMS.map((item, idx) => (
-                <button
-                  key={item.target}
-                  type="button"
-                  onClick={() => handleNavClick(item.target)}
-                  className="flex items-baseline justify-between border-b border-white/10 pb-3 text-left"
+      {/* Animated Mobile Sidebar Drawer */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="mobile-sidebar-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-[9995] bg-black/60 md:hidden"
+          >
+            <motion.aside
+              key="mobile-sidebar-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              variants={drawerVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={(e) => e.stopPropagation()}
+              className="ml-auto flex h-full w-full max-w-sm flex-col justify-between bg-[#0b0b0d] px-6 pt-6 pb-8 text-white shadow-[-20px_0_50px_rgba(0,0,0,0.75)]"
+            >
+              <div>
+                {/* Top Bar Inside Sidebar with Animated Close Button */}
+                <motion.div
+                  variants={itemVariants}
+                  className="mb-8 flex items-center justify-between"
                 >
-                  <span className="text-2xl font-black tracking-tight text-white">
-                    {item.label}
-                  </span>
-                  <span className="text-xs font-semibold tracking-widest text-[#E32636]">
-                    0{idx + 1}
-                  </span>
-                </button>
-              ))}
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#E32636]" />
+                    <span className="text-xs font-bold tracking-[0.22em] text-white/65">
+                      NAVIGATION
+                    </span>
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => handleNavClick("contact")}
-                className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-[#E32636] px-6 py-3 text-xs font-bold tracking-[0.16em] text-white"
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.88, rotate: -90 }}
+                    onClick={() => setMenuOpen(false)}
+                    aria-label="Close sidebar"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#E32636] hover:text-white"
+                  >
+                    <X size={20} />
+                  </motion.button>
+                </motion.div>
+
+                <div className="flex flex-col gap-4">
+                  {NAV_ITEMS.map((item, idx) => (
+                    <motion.button
+                      key={item.target}
+                      type="button"
+                      variants={itemVariants}
+                      whileHover={{ x: 6 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => handleNavClick(item.target)}
+                      className="group flex items-baseline justify-between border-b border-white/10 pb-3 text-left"
+                    >
+                      <span className="text-2xl font-black tracking-tight text-white transition-colors group-hover:text-[#E32636]">
+                        {item.label}
+                      </span>
+                      <span className="text-xs font-semibold tracking-widest text-[#E32636]">
+                        0{idx + 1}
+                      </span>
+                    </motion.button>
+                  ))}
+
+                  <motion.button
+                    type="button"
+                    variants={itemVariants}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => handleNavClick("contact")}
+                    className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-[#E32636] px-6 py-3 text-xs font-bold tracking-[0.16em] text-white shadow-[0_10px_25px_rgba(227,38,54,0.35)]"
+                  >
+                    LET&apos;S TALK
+                    <ArrowUpRight size={15} />
+                  </motion.button>
+                </div>
+              </div>
+
+              <motion.div
+                variants={itemVariants}
+                className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/50"
               >
-                LET&apos;S TALK
-                <ArrowUpRight size={15} />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/50">
-            <span>yasiraman29@gmail.com</span>
-            <span>@callme__yasir</span>
-          </div>
-        </div>
-      )}
+                <span>yasiraman29@gmail.com</span>
+                <span>@callme__yasir</span>
+              </motion.div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

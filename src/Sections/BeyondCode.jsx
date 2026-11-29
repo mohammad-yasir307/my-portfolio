@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -40,166 +40,81 @@ const photos = [
   },
 ];
 
-const SLIDE_DURATION = 1.2;
-const TRANSITION_DURATION = 0.5;
-const TOTAL_DURATION = photos.length * SLIDE_DURATION;
+const TOTAL = photos.length;
 
 const BeyondCode = () => {
   const sectionRef = useRef(null);
+  const progressRefs = useRef([]);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useGSAP(
     () => {
       const section = sectionRef.current;
-      if (!section) return;
+      if (!section || TOTAL === 0) return;
 
-      const slides = gsap.utils.toArray(".beyond-slide", section);
-      const images = gsap.utils.toArray(".beyond-photo", section);
-      const progressBars = gsap.utils.toArray(".beyond-progress", section);
-
-      images.forEach((img) => {
-        img.decode?.().catch(() => {});
-      });
-
-      if (
-        slides.length !== photos.length ||
-        images.length !== photos.length ||
-        progressBars.length !== photos.length
-      ) {
-        return;
-      }
+      const cardEls = gsap.utils.toArray("[data-beyond-card]", section);
+      if (cardEls.length !== TOTAL) return;
 
       const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      const stepX = isMobile ? 235 : 360;
+      const arcDropY = isMobile ? 22 : 34;
 
-      gsap.set(slides, { autoAlpha: 0 });
-      gsap.set(slides[0], { autoAlpha: 1 });
+      let lastActive = -1;
 
-      gsap.set(images, {
-        scale: 1.06,
-        autoAlpha: 0,
-        transformOrigin: "center center",
-        force3D: true,
-      });
+      const updateTrack = (progress) => {
+        const clamped = Math.min(Math.max(progress, 0), 0.9999);
+        const pos = clamped * (TOTAL - 1);
+        const nearest = Math.min(TOTAL - 1, Math.max(0, Math.round(pos)));
 
-      gsap.set(images[0], {
-        scale: 1,
-        autoAlpha: 1,
-      });
+        if (nearest !== lastActive) {
+          lastActive = nearest;
+          setActiveIndex(nearest);
+        }
 
-      slides.forEach((slide, index) => {
-        const textBlock = slide.querySelector(".beyond-text-block");
+        cardEls.forEach((card, i) => {
+          const offset = i - pos;
+          const absOffset = Math.abs(offset);
+          const norm = Math.min(absOffset, 2);
 
-        gsap.set(textBlock, {
-          y: index === 0 ? 0 : 28,
-          autoAlpha: index === 0 ? 1 : 0,
-          force3D: true,
+          const x = offset * stepX;
+          const y = Math.pow(Math.min(absOffset, 1.5), 1.4) * arcDropY;
+          const rotate = gsap.utils.clamp(-8, 8, offset * 4.2);
+          const scale = gsap.utils.clamp(0.76, 1.04, 1.04 - norm * 0.14);
+          const opacity = gsap.utils.clamp(0.22, 1, 1 - norm * 0.42);
+          const zIndex = Math.round(50 - absOffset * 15);
+
+          gsap.set(card, {
+            x,
+            y,
+            rotation: rotate,
+            scale,
+            opacity,
+            zIndex,
+            force3D: true,
+          });
         });
+
+        progressRefs.current.forEach((bar, i) => {
+          if (!bar) return;
+          const segmentFill = gsap.utils.clamp(0, 1, pos - i + 0.5);
+          gsap.set(bar, {
+            scaleX: i === 0 && pos === 0 ? 1 : segmentFill,
+            transformOrigin: "left center",
+          });
+        });
+      };
+
+      updateTrack(0);
+
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => updateTrack(self.progress),
+        onRefresh: (self) => updateTrack(self.progress),
       });
-
-      gsap.set(progressBars, {
-        scaleX: 0,
-        transformOrigin: "left center",
-      });
-
-      // Native CSS sticky pinning — GSAP sirf scroll progress track karega
-      const timeline = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      timeline.to({}, { duration: TOTAL_DURATION }, 0);
-
-      progressBars.forEach((bar, index) => {
-        const start = index * SLIDE_DURATION;
-
-        timeline.to(
-          bar,
-          {
-            scaleX: 1,
-            duration: SLIDE_DURATION,
-            ease: "none",
-          },
-          start
-        );
-      });
-
-      for (let index = 1; index < photos.length; index++) {
-        const start = index * SLIDE_DURATION;
-
-        const previousSlide = slides[index - 1];
-        const nextSlide = slides[index];
-
-        const previousImage = images[index - 1];
-        const nextImage = images[index];
-
-        const previousText = previousSlide.querySelector(".beyond-text-block");
-        const nextText = nextSlide.querySelector(".beyond-text-block");
-
-        timeline.set(nextSlide, { autoAlpha: 1 }, start);
-
-        timeline.to(
-          previousText,
-          {
-            y: -24,
-            autoAlpha: 0,
-            duration: 0.35,
-            ease: "power2.in",
-          },
-          start
-        );
-
-        timeline.to(
-          previousImage,
-          {
-            scale: 0.96,
-            autoAlpha: 0,
-            duration: TRANSITION_DURATION,
-            ease: "power2.inOut",
-          },
-          start
-        );
-
-        timeline.fromTo(
-          nextImage,
-          {
-            scale: 1.06,
-            autoAlpha: 0,
-          },
-          {
-            scale: 1,
-            autoAlpha: 1,
-            duration: TRANSITION_DURATION,
-            ease: "power3.out",
-          },
-          start
-        );
-
-        timeline.fromTo(
-          nextText,
-          {
-            y: 28,
-            autoAlpha: 0,
-          },
-          {
-            y: 0,
-            autoAlpha: 1,
-            duration: 0.4,
-            ease: "power3.out",
-          },
-          start + 0.12
-        );
-
-        timeline.set(
-          previousSlide,
-          { autoAlpha: 0 },
-          start + TRANSITION_DURATION + 0.05
-        );
-      }
     },
     {
       scope: sectionRef,
@@ -208,208 +123,125 @@ const BeyondCode = () => {
     }
   );
 
+  const currentPhoto = photos[activeIndex] || photos[0];
+  const words = currentPhoto.title.split(" ");
+  const lastWord = words.pop();
+  const firstPart = words.join(" ");
+
   return (
     <section
       ref={sectionRef}
       id="beyond-code"
-      className="relative isolate h-[280svh] w-full bg-[#080808] text-white md:h-[460vh]"
+      className="relative isolate h-[320svh] w-full bg-[#080808] text-white md:h-[440vh]"
     >
-      {/* NATIVE STICKY VIEWPORT — ZERO JUMP ON MOBILE */}
-      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
-        {/* LIGHTWEIGHT AMBIENT BACKGROUND (Zero GPU blur lag) */}
+      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-4 pt-[74px] pb-5 sm:px-10 sm:py-7 lg:px-16 lg:py-9">
+        {/* Subtle radial glow (zero heavy blur lag) */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle at 50% 50%, rgba(227,38,54,0.13) 0%, rgba(8,8,8,0) 60%)",
+              "radial-gradient(circle at 50% 42%, rgba(227,38,54,0.14) 0%, rgba(8,8,8,0) 62%)",
           }}
         />
 
         {/* TOP HEADER */}
-        <div
-          className="
-            absolute left-5 right-5 top-16 z-30
-            flex items-start justify-between gap-4
-            sm:left-10 sm:right-10 sm:top-6
-            lg:left-14 lg:right-14
-          "
-        >
+        <div className="relative z-20 flex shrink-0 items-start justify-between gap-4">
           <div>
-            <span
-              className="
-                block text-[8px] font-bold
-                tracking-[0.25em] text-[#E32636]
-                sm:text-[9px] sm:tracking-[0.3em]
-              "
-            >
+            <span className="block text-[9px] font-bold tracking-[0.26em] text-[#E32636] sm:text-[10px] sm:tracking-[0.3em]">
               A LITTLE BEYOND THE DIGITAL
             </span>
-
-            <p className="mt-1 text-xs font-black tracking-tight sm:text-base lg:text-lg">
+            <p className="mt-1 text-sm font-black tracking-tight sm:text-lg lg:text-xl">
               BEYOND THE CODE<span className="text-[#E32636]">.</span>
             </p>
           </div>
 
-          <span
-            className="
-              pt-0.5 text-right text-[8px]
-              font-bold tracking-[0.16em]
-              text-white/40 sm:text-[9px]
-              sm:tracking-[0.2em]
-            "
-          >
+          <span className="pt-0.5 text-right text-[9px] font-bold tracking-[0.18em] text-white/45 sm:text-[10px]">
             PERSONAL COLLECTION
           </span>
         </div>
 
-        {/* SLIDES */}
-        <div className="absolute inset-0">
-          {photos.map((photo) => {
-            const words = photo.title.split(" ");
-            const lastWord = words.pop();
-            const firstPart = words.join(" ");
+        {/* CENTER HORIZONTAL ARC CAROUSEL + CAPTION */}
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center">
+          {/* Arc Track */}
+          <div className="relative flex h-[230px] w-full items-center justify-center sm:h-[290px] lg:h-[330px]">
+            {photos.map((photo, index) => {
+              const isFocused = index === activeIndex;
 
-            return (
-              <div
-                key={photo.id}
-                className="beyond-slide invisible absolute inset-0"
-              >
-                {/* IMAGE */}
-                <div className="absolute inset-0 flex items-center justify-center">
+              return (
+                <div
+                  key={photo.id}
+                  data-beyond-card
+                  className={`
+                    absolute h-[205px] w-[152px] overflow-hidden rounded-2xl
+                    border bg-[#111113] will-change-transform
+                    sm:h-[260px] sm:w-[195px] sm:rounded-3xl
+                    lg:h-[300px] lg:w-[225px]
+                    ${
+                      isFocused
+                        ? "border-[#E32636]/55 shadow-[0_20px_50px_rgba(0,0,0,0.85)]"
+                        : "border-white/10 shadow-[0_12px_30px_rgba(0,0,0,0.6)]"
+                    }
+                  `}
+                >
                   <img
                     src={photo.image}
                     alt={photo.title}
                     loading="eager"
                     decoding="async"
                     draggable="false"
-                    className="
-                      beyond-photo
-                      h-full w-full select-none
-                      object-contain object-center
-                    "
+                    className="h-full w-full select-none object-cover object-top"
                   />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
                 </div>
+              );
+            })}
+          </div>
 
-                {/* IMAGE OVERLAY */}
-                <div
-                  className="
-                    pointer-events-none absolute inset-0
-                    bg-gradient-to-b
-                    from-[#080808]/65
-                    via-[#080808]/15
-                    to-[#080808]/75
-                  "
-                />
+          {/* Active Photo Title & Description */}
+          <div className="mt-4 max-w-xl px-3 text-center sm:mt-6">
+            <span className="mb-1.5 block text-[9px] font-bold tracking-[0.3em] text-[#E32636] sm:text-[10px]">
+              / {currentPhoto.id} — BEYOND THE CODE
+            </span>
 
-                {/* CONTENT SAFE AREA */}
-                <div
-                  className="
-                    absolute inset-x-0
-                    top-[96px] bottom-[56px]
-                    flex items-center justify-center
-                    px-4 text-center
-                    sm:top-[82px] sm:bottom-[72px]
-                    sm:px-8
-                    lg:top-[96px] lg:bottom-[80px]
-                  "
-                >
-                  <div className="beyond-text-block flex max-h-full w-full flex-col items-center justify-center">
-                    <span
-                      className="
-                        mb-2 text-[8px] font-bold
-                        tracking-[0.3em] text-[#E32636]
-                        sm:mb-4 sm:text-[10px]
-                        sm:tracking-[0.4em]
-                      "
-                    >
-                      / {photo.id} — BEYOND THE CODE
-                    </span>
+            <h2 className="text-[clamp(1.65rem,5.5vw,3.5rem)] font-black uppercase leading-[0.98] tracking-[-0.04em] text-white">
+              {firstPart} <span className="text-[#E32636]">{lastWord}</span>
+            </h2>
 
-                    <h2
-                      className="
-                        max-w-full
-                        text-[clamp(1.85rem,7vw,6.5rem)]
-                        font-black uppercase
-                        leading-[0.95] tracking-[-0.05em]
-                        text-white
-                        sm:text-[clamp(2.5rem,7vw,6.5rem)]
-                      "
-                    >
-                      {firstPart}{" "}
-                      <span className="text-[#E32636]">{lastWord}</span>
-                    </h2>
+            <p className="mt-2 text-xs font-semibold tracking-wide text-white/90 sm:text-sm lg:text-base">
+              {currentPhoto.subtitle}
+            </p>
 
-                    <p
-                      className="
-                        mt-2
-                        text-xs font-semibold
-                        tracking-wide text-white/90
-                        sm:mt-4 sm:text-base
-                        lg:text-lg
-                      "
-                    >
-                      {photo.subtitle}
-                    </p>
-
-                    <p
-                      className="
-                        mt-1.5
-                        max-w-md px-3
-                        text-[11px] leading-5
-                        text-white/70
-                        sm:mt-3 sm:px-4
-                        sm:text-sm sm:leading-6
-                      "
-                    >
-                      {photo.description}
-                    </p>
-                  </div>
-                </div>
-
-                {/* BOTTOM DETAILS */}
-                <div
-                  className="
-                    absolute bottom-5 left-5 right-5 z-20
-                    flex items-center justify-between
-                    sm:bottom-7 sm:left-10 sm:right-10
-                    lg:bottom-8 lg:left-14 lg:right-14
-                  "
-                >
-                  <span
-                    className="
-                      text-[8px] font-bold
-                      tracking-[0.2em] text-white/45
-                      sm:text-[9px] sm:tracking-[0.25em]
-                    "
-                  >
-                    PERSONAL SPACE
-                  </span>
-
-                  <span
-                    className="
-                      text-[9px] font-black
-                      tracking-widest text-white/60
-                      sm:text-[10px] lg:text-xs
-                    "
-                  >
-                    {photo.id} / 04
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+            <p className="mx-auto mt-1.5 max-w-md text-[11px] leading-5 text-white/70 sm:text-xs sm:leading-6">
+              {currentPhoto.description}
+            </p>
+          </div>
         </div>
 
-        {/* PROGRESS BAR */}
-        <div className="absolute bottom-0 left-0 z-40 flex h-[3px] w-full">
-          {photos.map((photo) => (
-            <div
-              key={photo.id}
-              className="relative h-full flex-1 overflow-hidden bg-white/10"
-            >
-              <div className="beyond-progress absolute inset-0 bg-[#E32636]" />
-            </div>
-          ))}
+        {/* BOTTOM COUNTER + SEGMENTED PROGRESS */}
+        <div className="relative z-20 shrink-0">
+          <div className="mb-2.5 flex items-center justify-between text-[10px] font-bold tracking-[0.2em] text-white/50">
+            <span>PERSONAL SPACE</span>
+            <span className="font-black tracking-widest text-white/75">
+              {currentPhoto.id} / 0{TOTAL}
+            </span>
+          </div>
+
+          <div className="flex h-[3px] w-full gap-1.5">
+            {photos.map((photo, idx) => (
+              <div
+                key={photo.id}
+                className="relative h-full flex-1 overflow-hidden rounded-full bg-white/10"
+              >
+                <div
+                  ref={(el) => {
+                    progressRefs.current[idx] = el;
+                  }}
+                  className="absolute inset-0 bg-[#E32636]"
+                  style={{ transform: idx === 0 ? "scaleX(1)" : "scaleX(0)" }}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
