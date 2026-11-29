@@ -5,13 +5,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Mobile address-bar show/hide fires resize events which re-calculate every
-// pin and makes sections jump. This stops ScrollTrigger from reacting to them.
 ScrollTrigger.config({ ignoreMobileResize: true });
 
-// Height of the page at the moment of the last ScrollTrigger refresh.
-// A refresh is heavy (it re-measures every pin and trigger), so it is only
-// repeated when the page height really changed since the last one.
 let lastRefreshedHeight = 0;
 
 ScrollTrigger.addEventListener("refresh", () => {
@@ -26,12 +21,10 @@ const refreshIfHeightChanged = () => {
   }
 };
 
-// One shared Lenis instance for the entire application.
 let lenisInstance = null;
 
 const EASE_OUT_EXPO = (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t));
 
-// Reusable navigation function for Navbar and other components.
 export const scrollToSection = (target, options = {}) => {
   const element =
     typeof target === "string" ? document.getElementById(target) : target;
@@ -50,12 +43,18 @@ export const scrollToSection = (target, options = {}) => {
 
   window.scrollTo({
     top: element.getBoundingClientRect().top + window.scrollY,
-    behavior: "auto",
+    behavior: "smooth",
   });
 };
 
 const SmoothScroll = () => {
   useEffect(() => {
+    // Mobile / touch devices pe native scroll use karo — zero pin/sticky jump
+    const isTouchDevice = window.matchMedia(
+      "(hover: none), (pointer: coarse)"
+    ).matches;
+
+    if (isTouchDevice) return;
     if (lenisInstance) return;
 
     const lenis = new Lenis({
@@ -64,13 +63,12 @@ const SmoothScroll = () => {
       wheelMultiplier: 1,
       touchMultiplier: 1.5,
       infinite: false,
-      autoRaf: false, // GSAP ticker drives Lenis (single RAF loop)
+      autoRaf: false,
       syncTouch: false,
     });
 
     lenisInstance = lenis;
 
-    // Lenis -> ScrollTrigger sync (same frame, so pins never lag the scroll).
     lenis.on("scroll", ScrollTrigger.update);
 
     const updateLenis = (time) => {
@@ -80,12 +78,6 @@ const SmoothScroll = () => {
     gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
 
-    // ---------------------------------------------------------------
-    // REFRESH MANAGEMENT
-    // Pin start/end positions are measured in pixels. If the page height
-    // changes after they were measured (fonts, images, Hero typing, etc.)
-    // the pin starts at the wrong place -> "jump to top" feeling.
-    // ---------------------------------------------------------------
     let refreshTimer;
 
     const scheduleRefresh = () => {
@@ -100,22 +92,17 @@ const SmoothScroll = () => {
     };
 
     ScrollTrigger.addEventListener("refresh", handleRefresh);
-
-    // Refresh once everything (images, fonts) has really loaded.
     window.addEventListener("load", scheduleRefresh);
 
     if (document.fonts?.ready) {
       document.fonts.ready.then(scheduleRefresh);
     }
 
-    // Refresh whenever the total document height changes.
     let lastHeight = document.documentElement.scrollHeight;
 
     const resizeObserver = new ResizeObserver(() => {
       const nextHeight = document.documentElement.scrollHeight;
 
-      // Ignore the height changes caused by pin-spacers growing while
-      // ScrollTrigger itself is refreshing.
       if (Math.abs(nextHeight - lastHeight) > 2) {
         lastHeight = nextHeight;
         scheduleRefresh();
@@ -124,7 +111,6 @@ const SmoothScroll = () => {
 
     resizeObserver.observe(document.body);
 
-    // Intercept every internal hash link across the website.
     const handleAnchorClick = (event) => {
       if (
         event.defaultPrevented ||
@@ -167,8 +153,6 @@ const SmoothScroll = () => {
 
     document.addEventListener("click", handleAnchorClick, true);
 
-    // The heavy refresh already happened while the preloader was showing.
-    // Here it only runs if the page height changed after that.
     let firstFrame;
     let secondFrame;
 
