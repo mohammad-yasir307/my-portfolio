@@ -412,9 +412,6 @@ body:has(.fixed[class~="z-[99999]"]) {
   }
 }
 
-
-
-
 /* ================================
    PERFORMANCE (same look, cheaper rendering)
 ================================ */
@@ -489,9 +486,6 @@ body:has(.fixed[class~="z-[99999]"]) {
   }
 }
 
-
-
-
 /* ================================
    PERFORMANCE 2 (smoother enter + Contact)
 ================================ */
@@ -559,7 +553,6 @@ body::after {
   }
 }
 
-
 /* ================================
    CARD SPOTLIGHT (cards marked data-fx-spot)
    Red light follows the mouse inside the card, border glows on hover.
@@ -606,7 +599,8 @@ body::after {
    A radial mask gives the same soft glow without the blur filter.)
 ================================ */
 
-section [class*="blur-["]:not([class*="blur-[1px]"]):not([class*="blur-[18px]"]) {
+section
+  [class*="blur-["]:not([class*="blur-[1px]"]):not([class*="blur-[18px]"]) {
   filter: none !important;
   -webkit-mask-image: radial-gradient(
     closest-side,
@@ -614,4 +608,15 @@ section [class*="blur-["]:not([class*="blur-[1px]"]):not([class*="blur-[18px]"])
     transparent
   );
   mask-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent);
+}
+
+/* My Tech Universe (#skills) — subtle red hover glow */
+#skills [data-fx-spot]::before,
+#skills [data-fx-spot]::after {
+  opacity: 0.35 !important;
+}
+
+#skills [data-fx-spot]:hover {
+  box-shadow: 0 8px 24px rgba(227, 38, 54, 0.12) !important;
+  border-color: rgba(227, 38, 54, 0.35) !important;
 }
