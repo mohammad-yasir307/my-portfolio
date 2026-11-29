@@ -81,54 +81,47 @@ const Contact = () => {
 
     if (status === "sending") return;
 
-    const accessKey = 
-    import.meta.env.VITE_WEB3FORMS_KEY || "4e8bbefd-b2db-417a-bbb5-2b9d367f194d";
-
-    if (!accessKey || accessKey === "4e8bbefd-b2db-417a-bbb5-2b9d367f194d") {
-      setStatus("error");
-      setErrorMessage(
-        "Web3Forms Access key is not set. Please enter your access key in contact.jsx"
-      );
-      return;
-    }
+    const accessKey = "4e8bbefd-b2db-417a-bbb5-2b9d367f194d";
 
     setStatus("sending");
     setErrorMessage("");
 
     try {
+      const payload = new FormData();
+      payload.append("access_key", accessKey);
+      payload.append("subject", `New Portfolio Message — ${formData.projectType || "Inquiry"}`);
+      payload.append("from_name", formData.name || "Portfolio Visitor");
+      payload.append("name", formData.name || "");
+      payload.append("email", formData.email || "");
+      payload.append("project_type", formData.projectType || "");
+      payload.append("message", formData.message || "");
+
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
-          access_key: accessKey,
-          botcheck: "",
-          subject: `Portfolio enquiry: ${formData.projectType || "General"} (${formData.name || "Visitor"})`,
-          from_name: formData.name || "Portfolio Visitor",
-          name: formData.name,
-          email: formData.email,
-          project_type: formData.projectType,
-          message: formData.message,
-        }),
+        body: payload,
       });
 
-      const result = await response.json();
+      const data = await response.json();
+      console.log("Web3Forms response:", data);
 
-      if(!response.ok || !result.success) {
-        throw new Error(result?.message || "Message could not be delivered.");
+      if (!response.ok || !data.success) {
+        throw new Error(data?.message || "Submission failed from Web3Forms.");
       }
 
       setStatus("success");
       setFormData(emptyForm);
     } catch (err) {
+      console.error("Contact form error:", err);
       setStatus("error");
       setErrorMessage(
-        err?.message || "Could not send right now. Please email me directly at yasiraman29@gmail.com"
+        err?.message ||
+          "Could not send right now. Please email me directly at yasiraman29@gmail.com"
       );
-    };
-  }
+    }
+  };
 
   useGSAP(
   () => {
@@ -666,17 +659,11 @@ const Contact = () => {
                   )}
 
                   {status === "error" && (
-                    <p className="flex flex-wrap items-center justify-center gap-x-2 text-center text-[11px] leading-5 text-[#ff8a8a]">
-                      <AlertCircle size={15} />
-                      Could not send right now. Please email me directly at
-                      <a
-                        href={`mailto:${CONTACT_EMAIL}`}
-                        className="underline underline-offset-2"
-                      >
-                        {CONTACT_EMAIL}
-                      </a>
-                    </p>
-                  )}
+  <p className="mt-3 text-xs text-red-400">
+    {errorMessage ||
+      "Could not send right now. Please email me directly at yasiraman29@gmail.com"}
+  </p>
+)}
 
                   {(status === "idle" || status === "sending") && (
                     <p className="text-center text-[10px] leading-5 text-[#788391]">
