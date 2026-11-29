@@ -163,7 +163,7 @@ const Projects = () => {
           trigger: section,
           start: "top top",
           end: "bottom bottom",
-          scrub: isMobile ? 0.1 : 0.3,
+          scrub: true,
           invalidateOnRefresh: true,
           onUpdate: sync,
           onRefresh: sync,

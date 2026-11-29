@@ -107,7 +107,7 @@ const BeyondCode = () => {
           trigger: section,
           start: "top top",
           end: "bottom bottom",
-          scrub: isMobile ? 0.1 : 0.25,
+          scrub: true,
           invalidateOnRefresh: true,
         },
       });

@@ -649,3 +649,27 @@ body {
     filter: blur(48px) !important;
   }
 }
+
+
+
+html {
+  scroll-behavior: auto !important;
+  overflow-x: clip !important;
+}
+
+body {
+  overflow-x: clip !important;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+}
+
+/* Heavy GPU backdrop-blur ko light solid tint se replace karo — zero FPS drop */
+.backdrop-blur-xl,
+.backdrop-blur-2xl,
+.backdrop-blur-lg,
+.backdrop-blur-md,
+.backdrop-blur-sm,
+.backdrop-blur {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
