@@ -82,44 +82,63 @@ const Contact = () => {
     if (status === "sending") return;
 
     const accessKey = "4e8bbefd-b2db-417a-bbb5-2b9d367f194d";
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
 
     setStatus("sending");
     setErrorMessage("");
 
     try {
-      const payload = new FormData();
-      payload.append("access_key", accessKey);
-      payload.append("subject", `New Portfolio Message — ${formData.projectType || "Inquiry"}`);
-      payload.append("from_name", formData.name || "Portfolio Visitor");
-      payload.append("name", formData.name || "");
-      payload.append("email", formData.email || "");
-      payload.append("project_type", formData.projectType || "");
-      payload.append("message", formData.message || "");
-
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
+          "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: payload,
+        signal: controller.signal,
+        body: JSON.stringify({
+          access_key: accessKey,
+          subject: `Portfolio Inquiry — ${formData.projectType || "General"}`,
+          from_name: formData.name || "Portfolio Visitor",
+          name: formData.name?.trim() || "",
+          email: formData.email?.trim() || "",
+          project_type: formData.projectType || "",
+          message: formData.message?.trim() || "",
+        }),
       });
 
-      const data = await response.json();
-      console.log("Web3Forms response:", data);
+      const rawText = await response.text();
+      let data = null;
 
-      if (!response.ok || !data.success) {
-        throw new Error(data?.message || "Submission failed from Web3Forms.");
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = null;
+      }
+
+      if (!response.ok || !data?.success) {
+        throw new Error(
+          data?.message ||
+            "Could not send right now. Please email me directly at yasiraman29@gmail.com"
+        );
       }
 
       setStatus("success");
       setFormData(emptyForm);
     } catch (err) {
-      console.error("Contact form error:", err);
       setStatus("error");
-      setErrorMessage(
-        err?.message ||
-          "Could not send right now. Please email me directly at yasiraman29@gmail.com"
-      );
+      if (err?.name === "AbortError") {
+        setErrorMessage(
+          "Request timeout ho gaya. Network ya ad-blocker check kar, ya direct yasiraman29@gmail.com pe mail kar."
+        );
+      } else {
+        setErrorMessage(
+          err?.message ||
+            "Could not send right now. Please email me directly at yasiraman29@gmail.com"
+        );
+      }
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
