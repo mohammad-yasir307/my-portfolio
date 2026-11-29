@@ -41,7 +41,7 @@ const Navbar = () => {
   return (
     <>
       <div className="pointer-events-none fixed top-3 left-0 right-0 z-[9990] flex justify-center px-4 sm:top-4 sm:px-6 lg:px-10">
-        <header className="liquid-glass-nav pointer-events-auto flex h-12 w-full max-w-4xl items-center justify-between rounded-full border border-white/20 px-3 sm:h-13 sm:px-5">
+        <header className="liquid-glass-nav pointer-events-auto flex h-12 w-full max-w-4xl items-center justify-between rounded-full px-3 sm:h-13 sm:px-5">
           {/* Capsule Brand Logo */}
           <a
             href="#hero"
