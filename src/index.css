@@ -1,0 +1,617 @@
+@import url("https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+/* ================================
+   ROOT DESIGN SYSTEM (ARIAL-STYLE)
+================================ */
+
+:root {
+  font-family: Arial, Helvetica, "Arimo", "Liberation Sans", sans-serif;
+
+  color: #ffffff;
+  background: #080808;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --color-bg: #080808;
+  --color-surface: #111111;
+  --color-card: #151515;
+
+  --color-primary: #e32636;
+  --color-primary-hover: #ff4545;
+
+  --color-text: #ffffff;
+  --color-muted: #858585;
+  --color-border: rgba(255, 255, 255, 0.1);
+}
+
+/* Har section pe Arial-like font + bold headings */
+section,
+section * {
+  font-family: Arial, Helvetica, "Arimo", "Liberation Sans", sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+section h1,
+section h2,
+section h3,
+section h4 {
+  font-family: Arial, Helvetica, "Arimo", "Liberation Sans", sans-serif;
+  font-weight: 900;
+}
+
+/* Hero heading — UNTOUCHED (Syne, as before) */
+#home h1 {
+  font-family: "Syne", sans-serif;
+  font-weight: 900;
+}
+
+/* Outlined text: a static system font draws a clean single outline
+   (variable web fonts show ugly inner lines where strokes overlap). */
+.svc-outline,
+.marquee-outline {
+  font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
+}
+
+/* ================================
+   ROOT DESIGN SYSTEM
+================================ */
+
+:root {
+  font-family: var(--font-body);
+
+  color: #ffffff;
+  background: #080808;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --color-bg: #080808;
+  --color-surface: #111111;
+  --color-card: #151515;
+
+  --color-primary: #e32636;
+  --color-primary-hover: #ff4545;
+
+  --color-text: #ffffff;
+  --color-muted: #858585;
+  --color-border: rgba(255, 255, 255, 0.1);
+}
+
+/* ================================
+   RESET
+================================ */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+}
+
+/* ================================
+   HTML & BODY
+================================ */
+
+html {
+  background: var(--color-bg);
+  scroll-padding-top: 110px;
+  scroll-behavior: auto;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  overflow-x: clip;
+}
+
+/* ================================
+   ELEMENT DEFAULTS
+================================ */
+
+button,
+a,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+/* ================================
+   CUSTOM SELECTION
+================================ */
+
+::selection {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* ================================
+   SCROLLBAR
+================================ */
+
+::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track {
+  background: #080808;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-primary);
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary-hover);
+}
+
+/* Side scrollbar is hidden (scrolling still works; the red line at the
+   top of the page shows the progress). */
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* ================================
+   ROOT & DEPTH SYSTEM
+================================ */
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  position: relative;
+  isolation: isolate;
+}
+
+.portfolio-scene {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  isolation: isolate;
+  background: transparent;
+}
+
+.portfolio-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* ================================
+   CUSTOM CURSOR
+================================ */
+
+.custom-cursor {
+  display: none;
+  z-index: 100000;
+}
+
+@media (pointer: fine) {
+  .custom-cursor {
+    display: block;
+  }
+
+  body,
+  a,
+  button {
+    cursor: none;
+  }
+
+  input,
+  textarea,
+  select {
+    cursor: text;
+  }
+}
+
+@media (pointer: coarse) {
+  .custom-cursor {
+    display: none;
+  }
+}
+
+/* ================================
+   LENIS
+================================ */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ================================
+   FORM FOCUS
+================================ */
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #555555;
+  opacity: 1;
+}
+
+select option {
+  background: #111111;
+  color: #ffffff;
+}
+
+/* ================================
+   ACCESSIBILITY
+================================ */
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+/* ================================
+   MOBILE
+================================ */
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 90px;
+  }
+
+  ::-webkit-scrollbar {
+    display: none;
+    width: 0;
+  }
+}
+
+/* ================================
+   REDUCED MOTION
+================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ================================
+   PRELOADER CURSOR
+================================ */
+
+body:has(.fixed[class~="z-[99999]"]) button {
+  cursor: pointer !important;
+}
+
+body:has(.fixed[class~="z-[99999]"]) {
+  cursor: auto !important;
+}
+
+/* ================================
+   HERO ANIMATIONS
+================================ */
+
+@keyframes hero-ray {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.7;
+  }
+
+  80% {
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: translateX(400%);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-ray-reverse {
+  0% {
+    transform: translateX(400%);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.5;
+  }
+
+  80% {
+    opacity: 0.5;
+  }
+
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-particle {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.2;
+  }
+
+  50% {
+    transform: translateY(-14px);
+    opacity: 0.8;
+  }
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes hero-float-reverse {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(9px);
+  }
+}
+
+
+
+
+/* ================================
+   PERFORMANCE (same look, cheaper rendering)
+================================ */
+
+/* 1) Blurred layers that JS (Motion / GSAP) moves every frame get their own
+      GPU layer, so the big blur is NOT repainted on every frame. */
+[class*=" blur-"][style*="transform"],
+[class^="blur-"][style*="transform"] {
+  will-change: transform;
+}
+
+/* 2) Projects: every animated preview layer on its own GPU layer. */
+#projects [style*="transform"] {
+  will-change: transform;
+}
+
+/* 3) Contact: each animated layer on its own GPU layer, so animating one
+      thing never repaints the whole card / whole background. */
+.contact-section .card-liquid,
+.contact-section .card-particles,
+.contact-section .card-edge,
+.contact-section .card-reflection,
+.contact-section .form-grid,
+.contact-section .chrome-grid,
+.contact-section .chrome-noise {
+  will-change: transform;
+}
+
+/* The gradients are already soft, so the extra blur only cost performance. */
+.contact-section .card-liquid {
+  filter: none;
+}
+
+/* Very slow background movements: redraw only when a pixel really changes
+   (looks identical, but ~50x fewer repaints). */
+.contact-section .chrome-grid,
+.contact-section .form-grid {
+  animation-timing-function: steps(68, end);
+}
+
+.contact-section .card-particles {
+  animation-timing-function: steps(340, end);
+}
+
+.contact-section .card-edge {
+  animation-timing-function: steps(420, end);
+}
+
+/* Reflection used to animate "left" (layout on every frame).
+   Same movement, now with transform (GPU only). */
+@keyframes chromeReflectionSweepGpu {
+  0%,
+  15% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(331%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-section .card-reflection {
+    animation-name: chromeReflectionSweepGpu;
+  }
+}
+
+
+
+
+/* ================================
+   PERFORMANCE 2 (smoother enter + Contact)
+================================ */
+
+/* Keep the page width the same before / after the scroll lock, so nothing
+   re-flows (and nothing has to be re-measured) when you press Enter. */
+/* (scrollbar is hidden, so no gutter is needed) */
+
+/* Hero orb entrance: its own GPU layers. */
+#home [data-hero-orb-reveal],
+#home [data-orb-emerge] {
+  will-change: transform, opacity;
+}
+
+/* ---------- CONTACT ---------- */
+
+/* Giant footer text is moved by GSAP on scroll: keep it on its own layer. */
+.contact-section .chrome-footer {
+  will-change: transform;
+}
+
+/* Blend modes force the whole background to be re-composited every frame.
+   On this dark background "normal" looks the same as "screen". */
+.contact-section .chrome-aura,
+.contact-section .chrome-noise {
+  mix-blend-mode: normal;
+}
+
+/* Ambient lights move only ~2-10px per second. Updating them in 1px steps
+   looks identical, but the GPU redraws ~10x less often. */
+.contact-section .chrome-aura {
+  animation-timing-function: steps(120, end);
+}
+
+.contact-section .chrome-orb {
+  animation-timing-function: steps(160, end);
+}
+
+.contact-section .chrome-liquid {
+  animation-timing-function: steps(360, end);
+}
+
+.contact-section .card-liquid {
+  animation-timing-function: steps(340, end);
+}
+
+/* ================================
+   FILM GRAIN (static, very light)
+================================ */
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9980;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    display: none;
+  }
+}
+
+
+/* ================================
+   CARD SPOTLIGHT (cards marked data-fx-spot)
+   Red light follows the mouse inside the card, border glows on hover.
+================================ */
+
+[data-fx-spot] {
+  --fx-x: 50%;
+  --fx-y: 50%;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+[data-fx-spot]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    380px circle at var(--fx-x) var(--fx-y),
+    rgba(227, 38, 54, 0.2),
+    transparent 60%
+  );
+}
+
+[data-fx-spot]:hover::after {
+  opacity: 1;
+}
+
+[data-fx-spot]:hover {
+  border-color: rgba(227, 38, 54, 0.55) !important;
+  box-shadow:
+    0 0 0 1px rgba(227, 38, 54, 0.16),
+    0 28px 60px -28px rgba(227, 38, 54, 0.5);
+}
+
+/* ================================
+   PERFORMANCE 3: huge blur() glows -> soft masked glows
+   (blur(150px) on 500px circles was repainting a lot while scrolling.
+   A radial mask gives the same soft glow without the blur filter.)
+================================ */
+
+section [class*="blur-["]:not([class*="blur-[1px]"]):not([class*="blur-[18px]"]) {
+  filter: none !important;
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    rgba(0, 0, 0, 0.8),
+    transparent
+  );
+  mask-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent);
+}

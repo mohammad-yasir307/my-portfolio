@@ -1,0 +1,128 @@
+
+import {
+  Code2,
+  Braces,
+  Globe,
+  Database,
+  ShieldCheck,
+  Waves,
+  Move3D,
+  Workflow,
+  Terminal,
+  Package,
+  Cloud,
+  Bug,
+} from "lucide-react";
+
+const skillGroups = [
+  {
+    id: "frontend",
+    label: "FRONTEND",
+    number: "01",
+    description: "The technologies behind responsive, modern and interactive interfaces.",
+    skills: [
+      { name: "React", detail: "Component-based UI development", tag: "CORE STACK", icon: "React" },
+      { name: "JavaScript", detail: "Interactive logic and application functionality", tag: "CORE STACK", icon: "JavaScript" },
+      { name: "HTML5", detail: "Semantic structure and accessible markup", tag: "FOUNDATION", icon: "HTML5" },
+      { name: "CSS3", detail: "Layouts, transitions and visual styling", tag: "FOUNDATION", icon: "CSS3" },
+      { name: "Tailwind CSS", detail: "Responsive utility-first styling", tag: "STYLING", icon: "Tailwind" },
+      { name: "TypeScript", detail: "Typed JavaScript for scalable applications", tag: "EXPLORING", icon: "TypeScript" },
+      { name: "React Router", detail: "Client-side routing and navigation", tag: "REACT ECOSYSTEM", icon: "ReactRouter" },
+      { name: "Next.js", detail: "React framework for full-stack web applications", tag: "EXPLORING", icon: "Next" },
+      { name: "Redux", detail: "Centralized application state management", tag: "EXPLORING", icon: "Redux" },
+    ],
+  },
+  {
+    id: "backend",
+    label: "BACKEND",
+    number: "02",
+    description: "The server-side technologies used to power full-stack applications.",
+    skills: [
+      { name: "Node.js", detail: "JavaScript runtime for server-side development", tag: "EXPLORING", icon: "Node" },
+      { name: "Express.js", detail: "Backend routing and middleware", tag: "EXPLORING", icon: "Express" },
+      { name: "REST APIs", detail: "Designing endpoints and handling HTTP requests", tag: "EXPLORING", icon: "API" },
+      { name: "Authentication", detail: "Login flows, sessions and JWT concepts", tag: "EXPLORING", icon: "Auth" },
+    ],
+  },
+  {
+    id: "database",
+    label: "DATABASE",
+    number: "03",
+    description: "Database technologies for storing, organizing and retrieving application data.",
+    skills: [
+      { name: "MongoDB", detail: "Document-oriented NoSQL database", tag: "EXPLORING", icon: "MongoDB" },
+      { name: "PostgreSQL", detail: "Relational database and SQL queries", tag: "EXPLORING", icon: "PostgreSQL" },
+      { name: "MySQL", detail: "Relational data management", tag: "EXPLORING", icon: "MySQL" },
+      { name: "Redis", detail: "In-memory data storage and caching", tag: "EXPLORING", icon: "Redis" },
+    ],
+  },
+  {
+    id: "languages",
+    label: "LANGUAGES",
+    number: "04",
+    description: "Programming languages for application logic and problem solving.",
+    skills: [
+      { name: "JavaScript", detail: "Primary language for frontend development", tag: "CORE STACK", icon: "JavaScript" },
+      { name: "TypeScript", detail: "Static typing for JavaScript applications", tag: "EXPLORING", icon: "TypeScript" },
+      { name: "Python", detail: "General-purpose programming language", tag: "EXPLORING", icon: "Python" },
+      { name: "Java", detail: "Object-oriented programming language", tag: "EXPLORING", icon: "Java" },
+    ],
+  },
+  {
+    id: "animation",
+    label: "ANIMATION & 3D",
+    number: "05",
+    description: "Motion, interaction and immersive visual experiences.",
+    skills: [
+      { name: "GSAP", detail: "Advanced timelines and motion sequences", tag: "CORE STACK", icon: "GSAP" },
+      { name: "ScrollTrigger", detail: "Scroll-driven animation and pinning", tag: "CORE STACK", icon: "GSAP" },
+      { name: "Motion", detail: "React animations and interactive transitions", tag: "CORE STACK", icon: "Motion" },
+      { name: "Lenis", detail: "Smooth scrolling experiences", tag: "CORE STACK", icon: "Lenis" },
+      { name: "Three.js", detail: "Real-time 3D graphics in the browser", tag: "EXPLORING", icon: "Three" },
+      { name: "Matter.js", detail: "2D physics and interactive simulations", tag: "EXPLORING", icon: "Physics" },
+      { name: "React Three Fiber", detail: "Declarative Three.js inside React", tag: "EXPLORING", icon: "Three" },
+    ],
+  },
+  {
+    id: "tools",
+    label: "TOOLS & WORKFLOW",
+    number: "06",
+    description: "The everyday tools that support my development workflow.",
+    skills: [
+      { name: "Vite", detail: "Fast frontend development and build tooling", tag: "BUILD TOOL", icon: "Vite" },
+      { name: "Git", detail: "Version control and code history", tag: "VERSION CONTROL", icon: "Git" },
+      { name: "GitHub", detail: "Code hosting and collaboration", tag: "COLLABORATION", icon: "GitHub" },
+      { name: "VS Code", detail: "My everyday code editor", tag: "EDITOR", icon: "VSCode" },
+      { name: "npm", detail: "JavaScript package management", tag: "PACKAGES", icon: "Npm" },
+      { name: "Postman", detail: "API testing and request inspection", tag: "EXPLORING", icon: "Postman" },
+      { name: "Figma", detail: "Interface design and visual planning", tag: "DESIGN", icon: "Figma" },
+    ],
+  },
+  {
+    id: "deployment",
+    label: "DEPLOYMENT & CLOUD",
+    number: "07",
+    description: "Platforms and tools for shipping applications to the web.",
+    skills: [
+      { name: "Vercel", detail: "Frontend deployment and hosting", tag: "DEPLOYMENT", icon: "Vercel" },
+      { name: "Netlify", detail: "Web hosting and continuous deployment", tag: "DEPLOYMENT", icon: "Netlify" },
+      { name: "Docker", detail: "Containerization and development environments", tag: "EXPLORING", icon: "Docker" },
+      { name: "Render", detail: "Cloud hosting for web services", tag: "EXPLORING", icon: "Cloud" },
+      { name: "Firebase", detail: "Backend services and application infrastructure", tag: "EXPLORING", icon: "Firebase" },
+      { name: "Supabase", detail: "Database and backend platform", tag: "EXPLORING", icon: "Supabase" },
+    ],
+  },
+  {
+    id: "testing",
+    label: "TESTING & QUALITY",
+    number: "08",
+    description: "Tools and practices for building reliable applications.",
+    skills: [
+      { name: "Vitest", detail: "Unit testing for modern JavaScript projects", tag: "EXPLORING", icon: "Vitest" },
+      { name: "Jest", detail: "JavaScript testing framework", tag: "EXPLORING", icon: "Jest" },
+      { name: "Debugging", detail: "Finding and fixing application issues", tag: "PRACTICE", icon: "Bug" },
+    ],
+  },
+];
+
+export default skillGroups;
