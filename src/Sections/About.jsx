@@ -1,4 +1,3 @@
-
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useGSAP } from "@gsap/react";
@@ -17,7 +16,6 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
-
 
 import TechToolbox from "../Components/TechToolbox";
 import InteractiveTypography from "../Components/InteractiveTypography";
@@ -93,6 +91,32 @@ const visionParticles = [
   { x: "73%", y: "42%", size: 2, delay: 0.6, duration: 7 },
 ];
 
+const introLines = [
+  {
+    parts: [{ text: "NOT JUST", fill: undefined, outline: "#E32636" }],
+    className: "text-[clamp(2.4rem,5.4vw,5.1rem)]",
+  },
+  {
+    parts: [
+      { text: "CODE.", fill: undefined, outline: "#E32636" },
+      { text: "IDEAS.", fill: "#E32636", outline: "#FFFFFF" },
+    ],
+    className: "text-[clamp(2.4rem,5.4vw,5.1rem)]",
+  },
+  {
+    parts: [{ text: "NOT JUST", fill: undefined, outline: "#E32636" }],
+    className: "text-[clamp(2.4rem,5.4vw,5.1rem)]",
+  },
+  {
+    parts: [{ text: "WEBSITES.", fill: undefined, outline: "#E32636" }],
+    className: "text-[clamp(2.25rem,5vw,4.75rem)]",
+  },
+  {
+    parts: [{ text: "EXPERIENCES.", fill: "#E32636", outline: "#FFFFFF" }],
+    className: "text-[clamp(2.05rem,4.5vw,4.35rem)]",
+  },
+];
+
 const About = () => {
   const sectionRef = useRef(null);
   const portraitRef = useRef(null);
@@ -109,17 +133,15 @@ const About = () => {
       gsap.fromTo(
         headingElements,
         {
-          y: 100,
+          y: 44,
           opacity: 0,
-          rotateX: -25,
         },
         {
           y: 0,
           opacity: 1,
-          rotateX: 0,
-          duration: 1.2,
-          stagger: 0.12,
-          ease: "power4.out",
+          duration: 0.9,
+          stagger: 0.1,
+          ease: "power3.out",
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top 75%",
@@ -231,8 +253,9 @@ const About = () => {
       rotateX,
       rotateY,
       transformPerspective: 1100,
-      duration: 0.45,
+      duration: 0.2,
       ease: "power2.out",
+      overwrite: "auto",
     });
 
     gsap.to(spotlightRef.current, {
@@ -356,54 +379,45 @@ const About = () => {
         {/* Main introduction */}
         <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8">
           <div className="relative z-10 min-w-0 lg:translate-y-8">
-            <p
+            <motion.p
               data-about-heading
-              className="mb-4 text-xs font-bold tracking-[0.4em] text-[#FF3548]"
+              initial={{ opacity: 0, x: -16 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: false, amount: 0.4 }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+              className="mb-5 inline-flex items-center gap-2.5 text-xs font-bold tracking-[0.38em] text-[#FF3548]"
             >
+              <span className="h-[1.5px] w-6 bg-[#E32636]" />
               A LITTLE INTRODUCTION
-            </p>
+            </motion.p>
 
             <div data-about-heading className="max-w-3xl">
-              <div className="space-y-0">
-                <InteractiveTypography
-                  text="NOT JUST"
-                  className="text-[clamp(3.2rem,7vw,7rem)] font-black uppercase leading-[0.72] tracking-[-0.085em]"
-                  outlineColor="#E32636"
-                />
-
-                <div className="flex flex-wrap items-baseline gap-x-1">
-                  <InteractiveTypography
-                    text="CODE."
-                    className="text-[clamp(3.2rem,7vw,7rem)] font-black uppercase leading-[0.72] tracking-[-0.085em]"
-                    outlineColor="#E32636"
-                  />
-
-                  <InteractiveTypography
-                    text="IDEAS."
-                    className="text-[clamp(3.2rem,7vw,7rem)] font-black uppercase leading-[0.72] tracking-[-0.085em]"
-                    fillColor="#E32636"
-                    outlineColor="#FFFFFF"
-                  />
-                </div>
-
-                <InteractiveTypography
-                  text="NOT JUST"
-                  className="text-[clamp(3.2rem,7vw,7rem)] font-black uppercase leading-[0.72] tracking-[-0.085em]"
-                  outlineColor="#E32636"
-                />
-
-                <InteractiveTypography
-                  text="WEBSITES."
-                  className="text-[clamp(3rem,6.7vw,6.7rem)] font-black uppercase leading-[0.72] tracking-[-0.085em]"
-                  outlineColor="#E32636"
-                />
-
-                <InteractiveTypography
-                  text="EXPERIENCES."
-                  className="text-[clamp(2.5rem,5.8vw,6.1rem)] font-black uppercase leading-[0.72] tracking-[-0.085em]"
-                  fillColor="#E32636"
-                  outlineColor="#FFFFFF"
-                />
+              <div className="space-y-1.5 sm:space-y-2">
+                {introLines.map((line, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, x: -22 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: false, amount: 0.3 }}
+                    whileHover={{ x: 6 }}
+                    transition={{
+                      duration: 0.55,
+                      delay: idx * 0.08,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 font-black uppercase leading-[1.02] tracking-[-0.03em] ${line.className}`}
+                  >
+                    {line.parts.map((part, pIdx) => (
+                      <InteractiveTypography
+                        key={pIdx}
+                        text={part.text}
+                        className="font-black uppercase leading-[1.02] tracking-[-0.03em]"
+                        fillColor={part.fill}
+                        outlineColor={part.outline}
+                      />
+                    ))}
+                  </motion.div>
+                ))}
               </div>
             </div>
 

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { motion } from "motion/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -15,34 +14,19 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const TOTAL = projects.length;
 
-const getMountMask = (p) => {
-  let mask = 0;
-
-  for (let i = 0; i < TOTAL; i += 1) {
-    const isLast = i === TOTAL - 1;
-
-    if (p > i - 0.5 && (isLast || p <= i + 1)) {
-      mask |= 1 << i;
-    }
-  }
-
-  return mask;
-};
-
 const getActiveIndex = (p) =>
   Math.min(TOTAL - 1, Math.max(0, Math.round(p)));
 
 const bgFor = ({ base, glow, glow2 }) =>
-  `radial-gradient(ellipse 80% 60% at 18% 12%, ${glow}30, transparent 60%), radial-gradient(ellipse 70% 65% at 88% 92%, ${glow2}80, transparent 62%), ${base}`;
+  `radial-gradient(ellipse 80% 60% at 18% 12%, ${glow}26, transparent 60%), radial-gradient(ellipse 70% 65% at 88% 92%, ${glow2}66, transparent 62%), ${base}`;
 
 const Projects = () => {
   const sectionRef = useRef(null);
   const progressRef = useRef(null);
   const stRef = useRef(null);
-  const holdRef = useRef(0.55);
+  const holdRef = useRef(0.5);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [mountMask, setMountMask] = useState(1);
 
   const activeProject = projects[activeIndex];
 
@@ -51,7 +35,8 @@ const Projects = () => {
     if (!st) return;
 
     const hold = holdRef.current;
-    const targetProgress = index === 0 ? 0.005 : (index + hold * 0.25) / TOTAL;
+    const targetProgress =
+      index === 0 ? 0.005 : (index + hold * 0.25) / TOTAL;
     const targetY = st.start + (st.end - st.start) * targetProgress;
 
     window.scrollTo({
@@ -72,15 +57,15 @@ const Projects = () => {
       if (cards.length !== TOTAL) return;
 
       const isMobile = window.matchMedia("(max-width: 767px)").matches;
-      const hold = isMobile ? 0.15 : 0.55;
+      const hold = isMobile ? 0.2 : 0.5;
       holdRef.current = hold;
 
       cards.forEach((card, i) => {
         gsap.set(
           card,
           i === 0
-            ? { xPercent: 0, scale: 1, opacity: 1 }
-            : { xPercent: 115, scale: 0.6, opacity: 0 }
+            ? { xPercent: 0, opacity: 1, zIndex: 10, force3D: true }
+            : { xPercent: 105, opacity: 0, zIndex: 1, force3D: true }
         );
       });
 
@@ -88,75 +73,18 @@ const Projects = () => {
         gsap.set(layer, { opacity: i === 0 ? 1 : 0 });
       });
 
-      let lastMask = -1;
-      let lastActive = -1;
-
-      const finePointer = window.matchMedia(
-        "(hover: hover) and (pointer: fine)"
-      ).matches;
-
-      const tilts = finePointer
-        ? cards.map((card) => {
-            gsap.set(card, { transformPerspective: 1400 });
-
-            return {
-              rotX: gsap.quickTo(card, "rotationX", {
-                duration: 0.7,
-                ease: "power3.out",
-              }),
-              rotY: gsap.quickTo(card, "rotationY", {
-                duration: 0.7,
-                ease: "power3.out",
-              }),
-            };
-          })
-        : [];
-
-      const resetTilt = (index) => {
-        const tilt = tilts[index];
-        if (!tilt) return;
-        tilt.rotX(0);
-        tilt.rotY(0);
-      };
-
-      const onPointerMove = (event) => {
-        const tilt = tilts[lastActive];
-        if (!tilt) return;
-
-        const px = event.clientX / window.innerWidth - 0.5;
-        const py = event.clientY / window.innerHeight - 0.5;
-
-        tilt.rotY(px * 7);
-        tilt.rotX(-py * 5);
-      };
-
-      const onPointerLeave = () => resetTilt(lastActive);
-
-      if (finePointer) {
-        section.addEventListener("pointermove", onPointerMove, {
-          passive: true,
-        });
-        section.addEventListener("pointerleave", onPointerLeave);
-      }
+      let lastActive = 0;
 
       const sync = (self) => {
         const p = self.progress * TOTAL;
-        const mask = getMountMask(p);
         const active = getActiveIndex(p);
 
-        if (mask !== lastMask) {
-          lastMask = mask;
-          setMountMask(mask);
-        }
-
         if (active !== lastActive) {
-          resetTilt(lastActive);
           lastActive = active;
           setActiveIndex(active);
         }
       };
 
-      // Native CSS sticky pinning — GSAP sirf scroll progress track karega
       const timeline = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -188,12 +116,11 @@ const Projects = () => {
 
         timeline.fromTo(
           cards[i],
-          { xPercent: 0, scale: 1, opacity: 1 },
+          { xPercent: 0, opacity: 1 },
           {
-            xPercent: -115,
-            scale: 0.72,
+            xPercent: -105,
             opacity: 0,
-            ease: "power2.inOut",
+            ease: "power1.inOut",
             duration,
             immediateRender: false,
           },
@@ -202,12 +129,11 @@ const Projects = () => {
 
         timeline.fromTo(
           cards[i + 1],
-          { xPercent: 115, scale: 0.6, opacity: 0 },
+          { xPercent: 105, opacity: 0 },
           {
             xPercent: 0,
-            scale: 1,
             opacity: 1,
-            ease: "power2.inOut",
+            ease: "power1.inOut",
             duration,
             immediateRender: false,
           },
@@ -231,8 +157,6 @@ const Projects = () => {
 
       return () => {
         stRef.current = null;
-        section.removeEventListener("pointermove", onPointerMove);
-        section.removeEventListener("pointerleave", onPointerLeave);
       };
     },
     {
@@ -250,13 +174,13 @@ const Projects = () => {
     <section
       ref={sectionRef}
       id="projects"
-      className="relative isolate h-[480svh] w-full bg-[#080808] text-white md:h-[800vh]"
+      className="relative isolate h-[420svh] w-full bg-[#080808] text-white md:h-[620vh]"
       style={{
         "--project-accent": accent,
       }}
     >
-      {/* NATIVE STICKY VIEWPORT — ZERO JUMP ON MOBILE */}
-      <div className="sticky top-0 h-screen h-[100dvh] w-full overflow-hidden">
+      {/* NATIVE STICKY VIEWPORT */}
+      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
         {/* BACKGROUND */}
         {projects.map((project) => (
           <div
@@ -292,20 +216,10 @@ const Projects = () => {
           {/* TOP BAR */}
           <div className="flex shrink-0 items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <motion.span
-                animate={{
-                  opacity: [0.5, 1, 0.5],
-                  scale: [0.85, 1.15, 0.85],
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
+              <span
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{
                   backgroundColor: accent,
-                  boxShadow: `0 0 15px ${accent}`,
                 }}
               />
 
@@ -330,7 +244,6 @@ const Projects = () => {
           {/* PROJECT CARDS */}
           <div className="relative my-3 min-h-0 flex-1 sm:my-4 lg:my-5">
             {projects.map((project, index) => {
-              const isMounted = ((mountMask >> index) & 1) === 1;
               const isActive = activeIndex === index;
 
               return (
@@ -344,28 +257,21 @@ const Projects = () => {
                     md:left-[3%] md:right-[8%]
                     overflow-hidden rounded-[1.4rem]
                     border border-white/10 bg-[#0a0a0a]
-                    shadow-[0_35px_100px_-35px_rgba(0,0,0,0.95)]
+                    shadow-[0_20px_48px_rgba(0,0,0,0.75)]
                     will-change-transform sm:rounded-[2rem]
                     ${isActive ? "pointer-events-auto" : "pointer-events-none"}
                   `}
                 >
                   {/* Card visual */}
                   <div className="pointer-events-none absolute inset-0 z-0">
-                    {isMounted ? (
-                      project.motif ? (
-                        <ThemePreview
-                          motif={project.motif}
-                          accent={project.accent}
-                          theme={project.theme}
-                        />
-                      ) : (
-                        <ProjectPreview type={project.visualType} />
-                      )
-                    ) : (
-                      <div
-                        className="absolute inset-0"
-                        style={{ background: project.theme.base }}
+                    {project.motif ? (
+                      <ThemePreview
+                        motif={project.motif}
+                        accent={project.accent}
+                        theme={project.theme}
                       />
+                    ) : (
+                      <ProjectPreview type={project.visualType} />
                     )}
                   </div>
 

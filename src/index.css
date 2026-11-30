@@ -690,3 +690,20 @@ body {
     inset 0 -1px 0 rgba(255, 255, 255, 0.06),
     0 12px 32px rgba(0, 0, 0, 0.55);
 }
+
+
+
+/* Scroll ke dauran GPU blur overload kam karne ke liye */
+#about .blur-\[150px\],
+#about .blur-\[160px\],
+#about .blur-\[90px\],
+#about .blur-\[75px\],
+#about .blur-\[70px\] {
+  filter: blur(48px) !important;
+}
+
+@media (max-width: 767px) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
