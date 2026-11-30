@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -18,7 +18,7 @@ const getActiveIndex = (p) =>
   Math.min(TOTAL - 1, Math.max(0, Math.round(p)));
 
 const bgFor = ({ base, glow, glow2 }) =>
-  `radial-gradient(ellipse 80% 60% at 18% 12%, ${glow}26, transparent 60%), radial-gradient(ellipse 70% 65% at 88% 92%, ${glow2}66, transparent 62%), ${base}`;
+  `radial-gradient(ellipse 80% 60% at 18% 12%, ${glow}22, transparent 60%), radial-gradient(ellipse 70% 65% at 88% 92%, ${glow2}55, transparent 62%), ${base}`;
 
 const Projects = () => {
   const sectionRef = useRef(null);
@@ -29,6 +29,11 @@ const Projects = () => {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const activeProject = projects[activeIndex];
+
+  const bgStyles = useMemo(
+    () => projects.map((project) => ({ background: bgFor(project.theme) })),
+    []
+  );
 
   const jumpToProject = (index) => {
     const st = stRef.current;
@@ -60,100 +65,112 @@ const Projects = () => {
       const hold = isMobile ? 0.2 : 0.5;
       holdRef.current = hold;
 
+      const setCardX = cards.map((card) => gsap.quickSetter(card, "xPercent"));
+      const setCardOp = cards.map((card) => gsap.quickSetter(card, "opacity"));
+      const setLayerOp = layers.map((layer) =>
+        gsap.quickSetter(layer, "opacity")
+      );
+      const setProgress = progressRef.current
+        ? gsap.quickSetter(progressRef.current, "scaleX")
+        : null;
+
       cards.forEach((card, i) => {
-        gsap.set(
-          card,
-          i === 0
-            ? { xPercent: 0, opacity: 1, zIndex: 10, force3D: true }
-            : { xPercent: 105, opacity: 0, zIndex: 1, force3D: true }
-        );
+        gsap.set(card, {
+          xPercent: i === 0 ? 0 : 102,
+          opacity: i === 0 ? 1 : 0,
+          zIndex: i === 0 ? 10 : 1,
+          force3D: true,
+        });
       });
 
       layers.forEach((layer, i) => {
-        gsap.set(layer, { opacity: i === 0 ? 1 : 0 });
+        setLayerOp[i](i === 0 ? 1 : 0);
       });
 
       let lastActive = 0;
+      const duration = 1 - hold;
 
-      const sync = (self) => {
-        const p = self.progress * TOTAL;
+      const applyFrame = (progress) => {
+        const clampedP = Math.min(Math.max(progress, 0), 0.999999);
+        const p = clampedP * TOTAL;
+
+        if (setProgress) {
+          setProgress(clampedP);
+        }
+
         const active = getActiveIndex(p);
-
         if (active !== lastActive) {
           lastActive = active;
           setActiveIndex(active);
         }
+
+        for (let i = 0; i < TOTAL; i += 1) {
+          if (i === 0) {
+            // Card 0 starts visible at 0 and slides out between (hold) and (1)
+            if (p <= hold) {
+              setCardX[0](0);
+              setCardOp[0](1);
+              setLayerOp[0](1);
+            } else if (p < 1) {
+              const t = (p - hold) / duration;
+              setCardX[0](-102 * t);
+              setCardOp[0](1 - t);
+              setLayerOp[0](1 - t);
+            } else {
+              setCardX[0](-102);
+              setCardOp[0](0);
+              setLayerOp[0](0);
+            }
+          } else {
+            const enterStart = i - 1 + hold;
+            const enterEnd = i;
+            const exitStart = i + hold;
+            const exitEnd = i + 1;
+
+            if (p < enterStart) {
+              setCardX[i](102);
+              setCardOp[i](0);
+              setLayerOp[i](0);
+            } else if (p < enterEnd) {
+              const t = (p - enterStart) / duration;
+              setCardX[i](102 * (1 - t));
+              setCardOp[i](t);
+              setLayerOp[i](t);
+            } else if (i < TOTAL - 1 && p < exitStart) {
+              setCardX[i](0);
+              setCardOp[i](1);
+              setLayerOp[i](1);
+            } else if (i < TOTAL - 1 && p < exitEnd) {
+              const t = (p - exitStart) / duration;
+              setCardX[i](-102 * t);
+              setCardOp[i](1 - t);
+              setLayerOp[i](1 - t);
+            } else if (i === TOTAL - 1) {
+              setCardX[i](0);
+              setCardOp[i](1);
+              setLayerOp[i](1);
+            } else {
+              setCardX[i](-102);
+              setCardOp[i](0);
+              setLayerOp[i](0);
+            }
+          }
+        }
       };
 
-      const timeline = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: sync,
-          onRefresh: sync,
-        },
+      applyFrame(0);
+
+      const st = ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => applyFrame(self.progress),
+        onRefresh: (self) => applyFrame(self.progress),
       });
 
-      stRef.current = timeline.scrollTrigger;
-
-      if (progressRef.current) {
-        timeline.fromTo(
-          progressRef.current,
-          { scaleX: 0 },
-          { scaleX: 1, duration: TOTAL },
-          0
-        );
-      }
-
-      const duration = 1 - hold;
-
-      for (let i = 0; i < TOTAL - 1; i += 1) {
-        const start = i + hold;
-
-        timeline.fromTo(
-          cards[i],
-          { xPercent: 0, opacity: 1 },
-          {
-            xPercent: -105,
-            opacity: 0,
-            ease: "power1.inOut",
-            duration,
-            immediateRender: false,
-          },
-          start
-        );
-
-        timeline.fromTo(
-          cards[i + 1],
-          { xPercent: 105, opacity: 0 },
-          {
-            xPercent: 0,
-            opacity: 1,
-            ease: "power1.inOut",
-            duration,
-            immediateRender: false,
-          },
-          start
-        );
-
-        timeline.fromTo(
-          layers[i],
-          { opacity: 1 },
-          { opacity: 0, duration, immediateRender: false },
-          start
-        );
-
-        timeline.fromTo(
-          layers[i + 1],
-          { opacity: 0 },
-          { opacity: 1, duration, immediateRender: false },
-          start
-        );
-      }
+      stRef.current = st;
 
       return () => {
         stRef.current = null;
@@ -174,7 +191,7 @@ const Projects = () => {
     <section
       ref={sectionRef}
       id="projects"
-      className="relative isolate h-[420svh] w-full bg-[#080808] text-white md:h-[620vh]"
+      className="relative isolate h-[400svh] w-full bg-[#080808] text-white md:h-[580vh]"
       style={{
         "--project-accent": accent,
       }}
@@ -182,25 +199,16 @@ const Projects = () => {
       {/* NATIVE STICKY VIEWPORT */}
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
         {/* BACKGROUND */}
-        {projects.map((project) => (
+        {projects.map((project, idx) => (
           <div
             key={project.id}
             data-project-bg
             className="pointer-events-none absolute inset-0 z-0 will-change-[opacity]"
-            style={{ background: bgFor(project.theme) }}
+            style={bgStyles[idx]}
           />
         ))}
 
         <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/40 via-transparent to-black/60" />
-
-        <div
-          className="pointer-events-none absolute inset-0 z-[1] opacity-[0.035]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.4) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.4) 1px,transparent 1px)",
-            backgroundSize: "80px 80px",
-          }}
-        />
 
         {/* MAIN CONTENT */}
         <div
@@ -245,6 +253,7 @@ const Projects = () => {
           <div className="relative my-3 min-h-0 flex-1 sm:my-4 lg:my-5">
             {projects.map((project, index) => {
               const isActive = activeIndex === index;
+              const shouldRenderVisual = Math.abs(index - activeIndex) <= 1;
 
               return (
                 <article
@@ -257,21 +266,28 @@ const Projects = () => {
                     md:left-[3%] md:right-[8%]
                     overflow-hidden rounded-[1.4rem]
                     border border-white/10 bg-[#0a0a0a]
-                    shadow-[0_20px_48px_rgba(0,0,0,0.75)]
+                    shadow-[0_16px_36px_rgba(0,0,0,0.65)]
                     will-change-transform sm:rounded-[2rem]
                     ${isActive ? "pointer-events-auto" : "pointer-events-none"}
                   `}
                 >
-                  {/* Card visual */}
+                  {/* Card visual — only active & neighbor mount heavy preview */}
                   <div className="pointer-events-none absolute inset-0 z-0">
-                    {project.motif ? (
-                      <ThemePreview
-                        motif={project.motif}
-                        accent={project.accent}
-                        theme={project.theme}
-                      />
+                    {shouldRenderVisual ? (
+                      project.motif ? (
+                        <ThemePreview
+                          motif={project.motif}
+                          accent={project.accent}
+                          theme={project.theme}
+                        />
+                      ) : (
+                        <ProjectPreview type={project.visualType} />
+                      )
                     ) : (
-                      <ProjectPreview type={project.visualType} />
+                      <div
+                        className="absolute inset-0"
+                        style={{ background: project.theme.base }}
+                      />
                     )}
                   </div>
 
