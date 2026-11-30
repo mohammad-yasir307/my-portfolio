@@ -9,6 +9,7 @@ import { FaGithub } from "react-icons/fa";
 import projects from "../Data/project";
 import ProjectPreview from "../Components/ProjectPreview";
 import ThemePreview from "../Components/ThemePreview";
+import ProjectModal from "../Components/ProjectModal";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -27,6 +28,7 @@ const Projects = () => {
   const holdRef = useRef(0.5);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [previewProject, setPreviewProject] = useState(null);
 
   const activeProject = projects[activeIndex];
 
@@ -106,7 +108,6 @@ const Projects = () => {
 
         for (let i = 0; i < TOTAL; i += 1) {
           if (i === 0) {
-            // Card 0 starts visible at 0 and slides out between (hold) and (1)
             if (p <= hold) {
               setCardX[0](0);
               setCardOp[0](1);
@@ -271,7 +272,7 @@ const Projects = () => {
                     ${isActive ? "pointer-events-auto" : "pointer-events-none"}
                   `}
                 >
-                  {/* Card visual — only active & neighbor mount heavy preview */}
+                  {/* Card visual */}
                   <div className="pointer-events-none absolute inset-0 z-0">
                     {shouldRenderVisual ? (
                       project.motif ? (
@@ -365,20 +366,27 @@ const Projects = () => {
                         {/* Actions & Status */}
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-3.5 sm:pt-4">
                           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                            {project.liveUrl && (
-                              <a
-                                href={project.liveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                data-cursor="hover"
-                                tabIndex={isActive ? 0 : -1}
-                                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[10px] font-bold tracking-[0.14em] text-black transition-transform duration-300 hover:-translate-y-0.5 sm:px-4 sm:text-[11px]"
-                                style={{ backgroundColor: project.accent }}
-                              >
-                                <ExternalLink size={13} />
-                                LIVE DEMO
-                              </a>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (project.liveUrl && project.liveUrl !== "#") {
+                                  window.open(
+                                    project.liveUrl,
+                                    "_blank",
+                                    "noopener,noreferrer"
+                                  );
+                                } else {
+                                  setPreviewProject(project);
+                                }
+                              }}
+                              data-cursor="hover"
+                              tabIndex={isActive ? 0 : -1}
+                              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[10px] font-bold tracking-[0.14em] text-black transition-transform duration-300 hover:-translate-y-0.5 sm:px-4 sm:text-[11px]"
+                              style={{ backgroundColor: project.accent }}
+                            >
+                              <ExternalLink size={13} />
+                              LIVE DEMO
+                            </button>
 
                             {project.githubUrl && (
                               <a
@@ -516,6 +524,12 @@ const Projects = () => {
           ))}
         </div>
       </div>
+
+      {/* INTERACTIVE LIVE PROJECT PREVIEW MODAL */}
+      <ProjectModal
+        project={previewProject}
+        onClose={() => setPreviewProject(null)}
+      />
     </section>
   );
 };
