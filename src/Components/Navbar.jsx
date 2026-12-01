@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { scrollToSection } from "./SmoothScroll";
@@ -64,7 +64,84 @@ const itemVariants = {
 };
 
 const Navbar = () => {
+  const headerRef = useRef(null);
+  const iconRef = useRef(null);
+  const ctaRef = useRef(null);
+
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTarget, setActiveTarget] = useState("hero");
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [reached, setReached] = useState({
+    icon: false,
+    cta: false,
+  });
+
+  useEffect(() => {
+    let rafId = null;
+
+    const updateProgressAndActive = () => {
+      rafId = null;
+      const doc = document.documentElement;
+      const maxScroll = doc.scrollHeight - window.innerHeight;
+      const pct =
+        maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
+      setScrollProgress(pct);
+
+      const probe = window.scrollY + window.innerHeight * 0.35;
+      let current = "hero";
+
+      for (const item of NAV_ITEMS) {
+        const el =
+          document.getElementById(item.target) ||
+          (item.target === "hero" ? document.getElementById("home") : null);
+        if (!el) continue;
+        if (probe >= el.offsetTop) {
+          current = item.target;
+        }
+      }
+
+      setActiveTarget((prev) => (prev === current ? prev : current));
+
+      if (headerRef.current) {
+        const headerRect = headerRef.current.getBoundingClientRect();
+        const progressRightEdge = headerRect.left + headerRect.width * pct;
+
+        const isElementReached = (el) => {
+          if (!el || pct <= 0) return false;
+          const rect = el.getBoundingClientRect();
+          const center = rect.left + rect.width * 0.5;
+          return progressRightEdge >= center;
+        };
+
+        const nextIcon = isElementReached(iconRef.current);
+        const nextCta = isElementReached(ctaRef.current);
+
+        setReached((prev) =>
+          prev.icon === nextIcon && prev.cta === nextCta
+            ? prev
+            : { icon: nextIcon, cta: nextCta }
+        );
+      }
+    };
+
+    const onScrollOrResize = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateProgressAndActive);
+      }
+    };
+
+    updateProgressAndActive();
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -88,13 +165,50 @@ const Navbar = () => {
 
   const handleNavClick = (target) => {
     setMenuOpen(false);
-    scrollToSection(target);
+    setActiveTarget(target);
+
+    if (target === "hero") {
+      const heroEl =
+        document.getElementById("hero") || document.getElementById("home");
+      if (typeof scrollToSection === "function") {
+        scrollToSection(heroEl ? heroEl.id : "hero");
+      }
+      if (!heroEl || window.scrollY > 0) {
+        window.scrollTo({
+          top: heroEl ? heroEl.offsetTop : 0,
+          behavior: "smooth",
+        });
+      }
+      return;
+    }
+
+    if (typeof scrollToSection === "function") {
+      scrollToSection(target);
+    } else {
+      const el = document.getElementById(target);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
   };
 
   return (
     <>
-      <div className="pointer-events-none fixed top-3 left-0 right-0 z-[9990] flex justify-center px-4 sm:top-4 sm:px-6 lg:px-10">
-        <header className="liquid-glass-nav pointer-events-auto flex h-12 w-full max-w-4xl items-center justify-between rounded-full px-3 sm:h-13 sm:px-5">
+      <div
+        style={{ fontFamily: "Arial, sans-serif" }}
+        className="pointer-events-none fixed top-3 left-0 right-0 z-[9990] flex justify-center px-4 font-bold sm:top-4 sm:px-6 lg:px-10"
+      >
+        <header
+          ref={headerRef}
+          className="liquid-glass-nav pointer-events-auto relative flex h-12 w-full max-w-4xl items-center justify-between overflow-hidden rounded-full border border-white/15 bg-[#0a0a0c]/90 px-3 sm:h-13 sm:px-5"
+        >
+          {/* Red (#E32636) Progress Fill Inside Capsule */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-0 w-full origin-left bg-[#E32636]"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+
           {/* Capsule Brand Logo */}
           <a
             href="#hero"
@@ -102,36 +216,55 @@ const Navbar = () => {
               e.preventDefault();
               handleNavClick("hero");
             }}
-            className="flex items-center gap-2 pl-1 text-sm font-black tracking-tight text-white sm:text-base"
+            className="relative z-10 flex items-center gap-2 pl-1 text-sm font-bold tracking-tight text-white sm:text-base"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E32636] text-xs font-black text-white shadow-[0_0_14px_rgba(227,38,54,0.45)]">
+            <span
+              ref={iconRef}
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold transition-colors duration-200 ${
+                reached.icon
+                  ? "bg-white text-[#E32636] shadow-[0_2px_12px_rgba(0,0,0,0.25)]"
+                  : "bg-[#E32636] text-white shadow-[0_0_14px_rgba(227,38,54,0.45)]"
+              }`}
+            >
               Y/
             </span>
-            <span className="text-xs font-bold tracking-[0.16em] text-white/95">
+            <span className="text-xs font-extrabold tracking-[0.14em] text-white/95">
               YASIR.DEV
             </span>
           </a>
 
-          {/* Desktop Capsule Nav Links */}
-          <nav className="hidden items-center gap-5 md:flex">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.target}
-                type="button"
-                onClick={() => handleNavClick(item.target)}
-                className="text-xs font-semibold tracking-[0.12em] text-white/75 transition-colors hover:text-white"
-              >
-                {item.label}
-              </button>
-            ))}
+          {/* Desktop Nav Links */}
+          <nav className="relative z-10 hidden items-center gap-5 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTarget === item.target;
+              return (
+                <button
+                  key={item.target}
+                  type="button"
+                  onClick={() => handleNavClick(item.target)}
+                  className={`text-xs font-bold tracking-[0.12em] transition-colors duration-200 ${
+                    isActive
+                      ? "text-white underline decoration-[#E32636] decoration-2 underline-offset-4"
+                      : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </nav>
 
           {/* Desktop CTA + Mobile Capsule Menu Button */}
-          <div className="flex items-center gap-2">
+          <div className="relative z-10 flex items-center gap-2">
             <button
+              ref={ctaRef}
               type="button"
               onClick={() => handleNavClick("contact")}
-              className="hidden items-center gap-1 rounded-full bg-[#E32636] px-4 py-1.5 text-[11px] font-bold tracking-[0.14em] text-white transition-transform hover:scale-[1.03] md:inline-flex"
+              className={`hidden items-center gap-1 rounded-full px-4 py-1.5 text-[11px] font-extrabold tracking-[0.14em] transition-all duration-200 hover:scale-[1.03] md:inline-flex ${
+                reached.cta
+                  ? "bg-white text-[#E32636] shadow-[0_2px_12px_rgba(0,0,0,0.25)]"
+                  : "bg-[#E32636] text-white"
+              }`}
             >
               LET&apos;S TALK
               <ArrowUpRight size={13} />
@@ -143,7 +276,7 @@ const Navbar = () => {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#E32636]/20 hover:text-[#E32636] md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 font-bold text-white transition-colors hover:bg-[#E32636]/20 hover:text-[#E32636] md:hidden"
             >
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </motion.button>
@@ -162,6 +295,7 @@ const Navbar = () => {
             transition={{ duration: 0.25 }}
             onClick={() => setMenuOpen(false)}
             className="fixed inset-0 z-[9995] bg-black/60 md:hidden"
+            style={{ fontFamily: "Arial, sans-serif" }}
           >
             <motion.aside
               key="mobile-sidebar-panel"
@@ -173,7 +307,7 @@ const Navbar = () => {
               animate="visible"
               exit="exit"
               onClick={(e) => e.stopPropagation()}
-              className="ml-auto flex h-full w-full max-w-sm flex-col justify-between bg-[#0b0b0d] px-6 pt-6 pb-8 text-white shadow-[-20px_0_50px_rgba(0,0,0,0.75)]"
+              className="ml-auto flex h-full w-full max-w-sm flex-col justify-between bg-[#0b0b0d] px-6 pt-6 pb-8 font-bold text-white shadow-[-20px_0_50px_rgba(0,0,0,0.75)]"
             >
               <div>
                 {/* Top Bar Inside Sidebar with Animated Close Button */}
@@ -193,31 +327,40 @@ const Navbar = () => {
                     whileTap={{ scale: 0.88, rotate: -90 }}
                     onClick={() => setMenuOpen(false)}
                     aria-label="Close sidebar"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#E32636] hover:text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 font-bold text-white transition-colors hover:bg-[#E32636] hover:text-white"
                   >
                     <X size={20} />
                   </motion.button>
                 </motion.div>
 
                 <div className="flex flex-col gap-4">
-                  {NAV_ITEMS.map((item, idx) => (
-                    <motion.button
-                      key={item.target}
-                      type="button"
-                      variants={itemVariants}
-                      whileHover={{ x: 6 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => handleNavClick(item.target)}
-                      className="group flex items-baseline justify-between border-b border-white/10 pb-3 text-left"
-                    >
-                      <span className="text-2xl font-black tracking-tight text-white transition-colors group-hover:text-[#E32636]">
-                        {item.label}
-                      </span>
-                      <span className="text-xs font-semibold tracking-widest text-[#E32636]">
-                        0{idx + 1}
-                      </span>
-                    </motion.button>
-                  ))}
+                  {NAV_ITEMS.map((item, idx) => {
+                    const isActive = activeTarget === item.target;
+                    return (
+                      <motion.button
+                        key={item.target}
+                        type="button"
+                        variants={itemVariants}
+                        whileHover={{ x: 6 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleNavClick(item.target)}
+                        className="group flex items-baseline justify-between border-b border-white/10 pb-3 text-left"
+                      >
+                        <span
+                          className={`text-2xl font-bold tracking-tight transition-colors ${
+                            isActive
+                              ? "text-[#E32636]"
+                              : "text-white group-hover:text-[#E32636]"
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        <span className="text-xs font-bold tracking-widest text-[#E32636]">
+                          0{idx + 1}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
 
                   <motion.button
                     type="button"
@@ -235,7 +378,7 @@ const Navbar = () => {
 
               <motion.div
                 variants={itemVariants}
-                className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-white/50"
+                className="flex items-center justify-between border-t border-white/10 pt-4 text-xs font-bold text-white/50"
               >
                 <span>yasiraman29@gmail.com</span>
                 <span>@callme__yasir</span>

@@ -1,207 +1,224 @@
-import { useEffect, useRef, useState } from "react";
-
-const HOVER_SELECTOR = "a, button, [role='button'], [data-cursor='hover']";
-
-const RING_SIZE = 32;
-const DOT_SIZE = 6;
-
-// Ring follow speed (0 - 1). Higher = tighter / faster. 1 = no delay at all.
-const RING_FOLLOW = 0.5;
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
 
 const CustomCursor = () => {
-  const [isDesktop, setIsDesktop] = useState(false);
-
-  const rootRef = useRef(null);
-  const ringRef = useRef(null);
-  const ringInnerRef = useRef(null);
   const dotRef = useRef(null);
-  const dotInnerRef = useRef(null);
-
-  // Only show the custom cursor on devices with a real mouse.
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(pointer: fine)");
-
-    const checkDevice = () => {
-      setIsDesktop(mediaQuery.matches);
-    };
-
-    checkDevice();
-    mediaQuery.addEventListener("change", checkDevice);
-
-    return () => {
-      mediaQuery.removeEventListener("change", checkDevice);
-    };
-  }, []);
+  const ringRef = useRef(null);
+  const labelRef = useRef(null);
 
   useEffect(() => {
-    if (!isDesktop) return;
+    if (typeof window === "undefined") return;
 
-    const root = rootRef.current;
-    const ring = ringRef.current;
-    const ringInner = ringInnerRef.current;
+    const finePointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine)"
+    ).matches;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!finePointer || reducedMotion) return;
+
     const dot = dotRef.current;
-    const dotInner = dotInnerRef.current;
+    const ring = ringRef.current;
+    const label = labelRef.current;
+    if (!dot || !ring || !label) return;
 
-    if (!root || !ring || !ringInner || !dot || !dotInner) return;
+    // Center align via GSAP once
+    gsap.set([dot, ring], {
+      xPercent: -50,
+      yPercent: -50,
+      x: -100,
+      y: -100,
+      opacity: 0,
+      force3D: true,
+    });
+
+    const setDotX = gsap.quickSetter(dot, "x", "px");
+    const setDotY = gsap.quickSetter(dot, "y", "px");
+    const setRingX = gsap.quickSetter(ring, "x", "px");
+    const setRingY = gsap.quickSetter(ring, "y", "px");
 
     let mouseX = -100;
     let mouseY = -100;
     let ringX = -100;
     let ringY = -100;
-
     let isVisible = false;
-    let isHovering = false;
-    let rafId = null;
-    let lastTime = 0;
+    let currentState = "default"; // "default" | "hover" | "view"
+    let lastTarget = null;
 
-    // One write per frame. No React state, no spring library, no DOM queries here.
-    const render = (time) => {
-      const delta = Math.min(time - lastTime, 50);
-      lastTime = time;
+    const applyCursorState = (nextState) => {
+      if (currentState === nextState) return;
+      currentState = nextState;
 
-      // Frame-rate independent smoothing (same feel on 60Hz and 144Hz screens)
-      const t = 1 - Math.pow(1 - RING_FOLLOW, delta / 16.667);
-
-      ringX += (mouseX - ringX) * t;
-      ringY += (mouseY - ringY) * t;
-
-      // Dot sticks exactly to the real mouse position (zero lag)
-      dot.style.transform = `translate3d(${mouseX - DOT_SIZE / 2}px, ${
-        mouseY - DOT_SIZE / 2
-      }px, 0)`;
-
-      ring.style.transform = `translate3d(${ringX - RING_SIZE / 2}px, ${
-        ringY - RING_SIZE / 2
-      }px, 0)`;
-
-      const stillMoving =
-        Math.abs(mouseX - ringX) > 0.1 || Math.abs(mouseY - ringY) > 0.1;
-
-      // Loop stops by itself when the cursor is idle (no wasted CPU)
-      rafId = stillMoving ? requestAnimationFrame(render) : null;
+      if (nextState === "view") {
+        gsap.to(ring, {
+          width: 64,
+          height: 64,
+          borderColor: "#E32636",
+          backgroundColor: "rgba(227, 38, 54, 0.92)",
+          duration: 0.22,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+        gsap.to(dot, {
+          scale: 0,
+          duration: 0.15,
+          overwrite: "auto",
+        });
+        gsap.to(label, {
+          opacity: 1,
+          scale: 1,
+          duration: 0.18,
+          overwrite: "auto",
+        });
+      } else if (nextState === "hover") {
+        gsap.to(ring, {
+          width: 44,
+          height: 44,
+          borderColor: "#E32636",
+          backgroundColor: "rgba(227, 38, 54, 0.12)",
+          duration: 0.2,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+        gsap.to(dot, {
+          scale: 1.35,
+          backgroundColor: "#E32636",
+          duration: 0.18,
+          overwrite: "auto",
+        });
+        gsap.to(label, {
+          opacity: 0,
+          scale: 0.7,
+          duration: 0.12,
+          overwrite: "auto",
+        });
+      } else {
+        gsap.to(ring, {
+          width: 28,
+          height: 28,
+          borderColor: "rgba(255, 255, 255, 0.45)",
+          backgroundColor: "rgba(227, 38, 54, 0)",
+          duration: 0.22,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+        gsap.to(dot, {
+          scale: 1,
+          backgroundColor: "#FFFFFF",
+          duration: 0.18,
+          overwrite: "auto",
+        });
+        gsap.to(label, {
+          opacity: 0,
+          scale: 0.7,
+          duration: 0.12,
+          overwrite: "auto",
+        });
+      }
     };
 
-    const startLoop = () => {
-      if (rafId !== null) return;
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(render);
+    const resolveHoverState = (target) => {
+      if (!target || typeof target.closest !== "function") return "default";
+      const customEl = target.closest("[data-cursor]");
+      if (customEl) {
+        const mode = customEl.getAttribute("data-cursor");
+        if (mode === "view") return "view";
+        return "hover";
+      }
+      if (
+        target.closest('a, button, [role="button"], input, textarea, select')
+      ) {
+        return "hover";
+      }
+      return "default";
     };
 
-    const handlePointerMove = (event) => {
-      if (event.pointerType === "touch") return;
+    const onPointerMove = (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
 
-      mouseX = event.clientX;
-      mouseY = event.clientY;
+      // Instant 1:1 tracking for inner dot (zero lag)
+      setDotX(mouseX);
+      setDotY(mouseY);
 
       if (!isVisible) {
-        // First move: snap the ring to the mouse so it doesn't fly in.
+        isVisible = true;
         ringX = mouseX;
         ringY = mouseY;
-        isVisible = true;
-        root.style.opacity = "1";
+        setRingX(ringX);
+        setRingY(ringY);
+        gsap.to([dot, ring], { opacity: 1, duration: 0.2, overwrite: "auto" });
       }
 
-      startLoop();
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        applyCursorState(resolveHoverState(e.target));
+      }
     };
 
-    // pointerover fires only when the mouse enters a NEW element,
-    // so closest() runs rarely instead of on every single mouse move.
-    const handlePointerOver = (event) => {
-      const target = event.target;
-
-      const nextHovering =
-        target instanceof Element &&
-        target.closest(HOVER_SELECTOR) !== null;
-
-      if (nextHovering === isHovering) return;
-      isHovering = nextHovering;
-
-      const scale = nextHovering ? "scale(1.6)" : "scale(1)";
-
-      ringInner.style.transform = scale;
-      dotInner.style.transform = scale;
-      ringInner.style.backgroundColor = nextHovering
-        ? "rgba(227, 38, 54, 0.16)"
-        : "rgba(227, 38, 54, 0)";
-    };
-
-    const handleLeaveWindow = () => {
+    const onPointerLeave = () => {
       isVisible = false;
-      root.style.opacity = "0";
+      lastTarget = null;
+      gsap.to([dot, ring], { opacity: 0, duration: 0.2, overwrite: "auto" });
     };
 
-    document.addEventListener("pointermove", handlePointerMove, {
-      passive: true,
-    });
-    document.addEventListener("pointerover", handlePointerOver, {
-      passive: true,
-    });
-    document.documentElement.addEventListener(
-      "mouseleave",
-      handleLeaveWindow
-    );
+    const onPointerDown = () => {
+      gsap.to(ring, { scale: 0.84, duration: 0.12, overwrite: "auto" });
+    };
+
+    const onPointerUp = () => {
+      gsap.to(ring, { scale: 1, duration: 0.2, ease: "back.out(2)", overwrite: "auto" });
+    };
+
+    const updateRing = () => {
+      if (!isVisible) return;
+      ringX += (mouseX - ringX) * 0.34;
+      ringY += (mouseY - ringY) * 0.34;
+      setRingX(ringX);
+      setRingY(ringY);
+    };
+
+    gsap.ticker.add(updateRing);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
 
     return () => {
-      document.removeEventListener("pointermove", handlePointerMove);
-      document.removeEventListener("pointerover", handlePointerOver);
-      document.documentElement.removeEventListener(
-        "mouseleave",
-        handleLeaveWindow
-      );
-
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      gsap.ticker.remove(updateRing);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerleave", onPointerLeave);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [isDesktop]);
-
-  if (!isDesktop) return null;
+  }, []);
 
   return (
-    <div
-      ref={rootRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-[100000]"
-      style={{ opacity: 0, transition: "opacity 0.2s ease-out" }}
-    >
-      {/* Outer ring */}
+    <>
+      {/* Outer Smooth Ring */}
       <div
         ref={ringRef}
-        className="absolute left-0 top-0"
-        style={{
-          width: RING_SIZE,
-          height: RING_SIZE,
-          transform: "translate3d(-100px, -100px, 0)",
-          willChange: "transform",
-        }}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[9999] flex h-7 w-7 items-center justify-center rounded-full border border-white/45 opacity-0"
+        style={{ willChange: "transform" }}
       >
-        <div
-          ref={ringInnerRef}
-          className="h-full w-full rounded-full border border-[#FF4545]"
-          style={{
-            backgroundColor: "rgba(227, 38, 54, 0)",
-            transition:
-              "transform 0.2s ease-out, background-color 0.2s ease-out",
-          }}
-        />
+        <span
+          ref={labelRef}
+          className="text-[9px] font-black tracking-[0.16em] text-white opacity-0"
+        >
+          VIEW
+        </span>
       </div>
 
-      {/* Center dot */}
+      {/* Inner Instant Dot */}
       <div
         ref={dotRef}
-        className="absolute left-0 top-0"
-        style={{
-          width: DOT_SIZE,
-          height: DOT_SIZE,
-          transform: "translate3d(-100px, -100px, 0)",
-          willChange: "transform",
-        }}
-      >
-        <div
-          ref={dotInnerRef}
-          className="h-full w-full rounded-full bg-[#FF4545]"
-          style={{ transition: "transform 0.2s ease-out" }}
-        />
-      </div>
-    </div>
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[9999] h-1.5 w-1.5 rounded-full bg-white opacity-0"
+        style={{ willChange: "transform" }}
+      />
+    </>
   );
 };
 

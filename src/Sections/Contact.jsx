@@ -11,6 +11,8 @@ import {
   Zap,
   Loader2,
   CheckCircle2,
+  Copy,
+  Check,
 } from "lucide-react";
 
 import { FaGithub, FaInstagram, FaEnvelope } from "react-icons/fa";
@@ -44,6 +46,7 @@ const socialLinks = [
     icon: FaEnvelope,
     url: `mailto:${CONTACT_EMAIL}`,
     handle: CONTACT_EMAIL,
+    copyable: true,
   },
 ];
 
@@ -60,6 +63,7 @@ const Contact = () => {
   // idle | sending | success | error
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   // "Other" select hone par user khud type kar sakta hai
   const [customType, setCustomType] = useState("");
@@ -68,8 +72,35 @@ const Contact = () => {
     ? customType.trim() || "Other"
     : formData.projectType;
 
+  const handleCopyEmail = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await navigator.clipboard?.writeText(CONTACT_EMAIL);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      setCopiedEmail(false);
+    }
+  };
+
+  const handleBackToTop = (e) => {
+    e.preventDefault();
+    const heroEl =
+      document.getElementById("hero") || document.getElementById("home");
+    window.scrollTo({
+      top: heroEl ? heroEl.offsetTop : 0,
+      behavior: "smooth",
+    });
+  };
+
   const handleChange = (event) => {
     const { name, value } = event.target;
+
+    if (status === "success" || status === "error") {
+      setStatus("idle");
+      setErrorMessage("");
+    }
 
     setFormData((previous) => ({
       ...previous,
@@ -505,40 +536,64 @@ const Contact = () => {
                       <motion.a
                         key={social.name}
                         href={social.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        target={social.copyable ? undefined : "_blank"}
+                        rel={social.copyable ? undefined : "noopener noreferrer"}
                         whileHover={{ x: 7 }}
-                        className="group/link relative flex items-center justify-between overflow-hidden border-b border-white/[0.08] py-4 last:border-0"
+                        className="group/link relative flex items-center justify-between gap-3 overflow-hidden border-b border-white/[0.08] py-4 last:border-0"
                       >
                         <span className="social-row-highlight" />
 
-                        <div className="relative z-10 flex items-center gap-4">
+                        <div className="relative z-10 flex min-w-0 items-center gap-4">
                           <motion.div
                             whileHover={{
                               y: -4,
                               rotate: [0, -8, 8, 0],
                             }}
                             transition={{ duration: 0.4 }}
-                            className="social-icon flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#C7D6E4] transition-colors duration-300 group-hover/link:border-[#C7D6E4]/40 group-hover/link:bg-white/[0.09]"
+                            className="social-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#C7D6E4] transition-colors duration-300 group-hover/link:border-[#C7D6E4]/40 group-hover/link:bg-white/[0.09]"
                           >
                             <Icon size={19} />
                           </motion.div>
 
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-sm font-bold text-[#D6DCE5] transition-colors group-hover/link:text-white">
                               {social.name}
                             </p>
 
-                            <p className="mt-1 text-[10px] text-[#788391]">
+                            <p className="mt-1 truncate text-[10px] text-[#788391]">
                               {social.handle}
                             </p>
                           </div>
                         </div>
 
-                        <ArrowUpRight
-                          size={17}
-                          className="relative z-10 text-[#718092] transition-all duration-300 group-hover/link:-translate-y-1 group-hover/link:translate-x-1 group-hover/link:text-[#E0EAF4]"
-                        />
+                        <div className="relative z-10 flex shrink-0 items-center gap-2">
+                          {social.copyable && (
+                            <button
+                              type="button"
+                              onClick={handleCopyEmail}
+                              data-cursor="hover"
+                              aria-label="Copy email address"
+                              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[9px] font-bold tracking-[0.14em] text-[#D6E2ED] transition-colors hover:border-[#C7D6E4]/50 hover:bg-white/[0.12]"
+                            >
+                              {copiedEmail ? (
+                                <>
+                                  <Check size={11} className="text-green-400" />
+                                  COPIED
+                                </>
+                              ) : (
+                                <>
+                                  <Copy size={11} />
+                                  COPY
+                                </>
+                              )}
+                            </button>
+                          )}
+
+                          <ArrowUpRight
+                            size={17}
+                            className="text-[#718092] transition-all duration-300 group-hover/link:-translate-y-1 group-hover/link:translate-x-1 group-hover/link:text-[#E0EAF4]"
+                          />
+                        </div>
                       </motion.a>
                     );
                   })}
@@ -784,7 +839,8 @@ const Contact = () => {
             </span>
 
             <motion.a
-              href="#home"
+              href="#hero"
+              onClick={handleBackToTop}
               whileHover={{ y: -5 }}
               className="group flex items-center gap-2 text-xs font-semibold text-[#929BA8] transition-colors hover:text-[#DCE8F2]"
             >

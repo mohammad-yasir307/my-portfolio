@@ -6,10 +6,27 @@ gsap.registerPlugin(ScrollTrigger);
 
 ScrollTrigger.config({ ignoreMobileResize: true });
 
-export const scrollToSection = (target) => {
-  const element =
-    typeof target === "string" ? document.getElementById(target) : target;
+const getTargetElement = (target) => {
+  if (!target) return null;
+  if (typeof target !== "string") return target;
+  return (
+    document.getElementById(target) ||
+    (target === "hero" ? document.getElementById("home") : null)
+  );
+};
 
+export const scrollToSection = (target) => {
+  if (target === "hero" || target === "home") {
+    const heroEl = getTargetElement(target);
+    if (heroEl) {
+      heroEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return;
+  }
+
+  const element = getTargetElement(target);
   if (!element) return;
 
   element.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -45,17 +62,17 @@ const SmoothScroll = () => {
         return;
       }
 
-      const target = document.getElementById(targetId);
-      if (!target) return;
+      const target = getTargetElement(targetId);
+      if (!target && targetId !== "hero" && targetId !== "home") return;
 
       event.preventDefault();
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToSection(targetId);
     };
 
-    document.addEventListener("click", handleAnchorClick, true);
+    document.addEventListener("click", handleAnchorClick);
 
     return () => {
-      document.removeEventListener("click", handleAnchorClick, true);
+      document.removeEventListener("click", handleAnchorClick);
     };
   }, []);
 

@@ -56,24 +56,23 @@ const BeyondCode = () => {
       if (!section || TOTAL === 0) return;
 
       const cardEls = gsap.utils.toArray("[data-beyond-card]", section);
-      const imgEls = gsap.utils.toArray("[data-beyond-img]", section);
       const shadeEls = gsap.utils.toArray("[data-beyond-shade]", section);
-      const shineEls = gsap.utils.toArray("[data-beyond-shine]", section);
       const ringEl = section.querySelector("[data-beyond-ring]");
 
       if (cardEls.length !== TOTAL) return;
 
       const isMobile = window.matchMedia("(max-width: 767px)").matches;
 
-      let stepX = 175; // gap between cards (recalculated from real card width)
+      let stepX = 185;
       const calcStep = () => {
-        const w = cardEls[0].offsetWidth || 156;
-        stepX = w * (isMobile ? 1.12 : 1.45);
+        const w = cardEls[0].offsetWidth || 195;
+        stepX = w * (isMobile ? 0.95 : 1.12);
       };
       calcStep();
-      const minScale = 0.5; // side cards = small
-      const maxScale = isMobile ? 1.25 : 1.3; // centre card = big
-      const arcDrop = isMobile ? 26 : 42;
+
+      const minScale = 0.53;
+      const maxScale = 1; // never upscale -> image stays crisp
+      const arcDrop = isMobile ? 16 : 24;
       const lift = 0;
 
       let lastActive = -1;
@@ -90,16 +89,15 @@ const BeyondCode = () => {
           const offset = i - pos;
           const abs = Math.abs(offset);
 
-          // f = 1 at the centre, falls off smoothly towards the sides
           const f = Math.exp(-(abs * abs) / 0.55);
 
           const scale = minScale + (maxScale - minScale) * f;
           const x = offset * stepX;
           const y = Math.pow(Math.min(abs, 1.6), 1.5) * arcDrop - f * lift;
-          const rotationY = gsap.utils.clamp(-42, 42, -offset * 34);
-          const rotationZ = gsap.utils.clamp(-8, 8, offset * 4);
-          const z = f * 140;
-          const opacity = gsap.utils.clamp(0, 1, 1.3 - abs * 0.55);
+          const rotationY = gsap.utils.clamp(-32, 32, -offset * 26);
+          const rotationZ = gsap.utils.clamp(-5, 5, offset * 3);
+          const z = 0; // no z push -> no perspective upscale
+          const opacity = gsap.utils.clamp(0, 1, 1.32 - abs * 0.55);
           const zIndex = Math.round(100 - abs * 20);
 
           gsap.set(card, {
@@ -115,30 +113,11 @@ const BeyondCode = () => {
             force3D: true,
           });
 
-          // dark overlay on non-focused cards (cheap "depth of field")
           if (shadeEls[i]) {
-            gsap.set(shadeEls[i], { opacity: (1 - f) * 0.62 });
-          }
-
-          // moving light streak that sweeps across the card as it travels
-          if (shineEls[i]) {
-            gsap.set(shineEls[i], {
-              xPercent: gsap.utils.clamp(-220, 220, offset * 150),
-              opacity: 0.55 * f,
-            });
-          }
-
-          // inner image parallax
-          if (imgEls[i]) {
-            gsap.set(imgEls[i], {
-              scale: 1.16 + 0.04 * f,
-              x: gsap.utils.clamp(-18, 18, -offset * 14),
-              force3D: true,
-            });
+            gsap.set(shadeEls[i], { opacity: (1 - f) * 0.45 });
           }
         });
 
-        // orbit ring slowly tilts with scroll
         if (ringEl) {
           gsap.set(ringEl, {
             xPercent: -50,
@@ -147,7 +126,6 @@ const BeyondCode = () => {
           });
         }
 
-        // segmented progress
         progressRefs.current.forEach((bar, i) => {
           if (!bar) return;
           const fill = gsap.utils.clamp(0, 1, pos - i + 0.5);
@@ -158,7 +136,6 @@ const BeyondCode = () => {
         });
       };
 
-      // smooth inertia: cards chase the scroll position instead of snapping to it
       const state = { cur: 0, target: 0 };
 
       updateTrack(0);
@@ -215,12 +192,12 @@ const BeyondCode = () => {
     () => {
       gsap.fromTo(
         "[data-beyond-text] > *",
-        { y: 24, opacity: 0 },
+        { y: 18, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.65,
-          stagger: 0.07,
+          duration: 0.55,
+          stagger: 0.06,
           ease: "power3.out",
           overwrite: true,
         },
@@ -228,8 +205,8 @@ const BeyondCode = () => {
 
       gsap.fromTo(
         "[data-beyond-ghost]",
-        { y: 30, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" },
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" },
       );
     },
     { scope: sectionRef, dependencies: [activeIndex] },
@@ -246,10 +223,9 @@ const BeyondCode = () => {
       id="beyond-code"
       className="beyond-section relative isolate h-[340svh] w-full bg-[#050304] text-white md:h-[460vh]"
     >
-      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-4 pt-[84px] pb-2.5 sm:px-10 sm:pt-[96px] sm:pb-4 lg:px-16 lg:pt-[104px] lg:pb-4">
+      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-4 pt-[76px] pb-3 sm:px-10 sm:pt-[88px] sm:pb-4 lg:px-16 lg:pt-[92px] lg:pb-5">
         {/* ───────── BLACK + RED BACKGROUND ───────── */}
         <div className="pointer-events-none absolute inset-0 z-0">
-          {/* base */}
           <div
             className="absolute inset-0"
             style={{
@@ -258,15 +234,12 @@ const BeyondCode = () => {
             }}
           />
 
-          {/* breathing centre glow */}
           <div className="bc-breathe absolute left-1/2 top-[44%] h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(227,38,54,0.30),rgba(227,38,54,0.08)_45%,transparent_70%)]" />
 
-          {/* perspective floor grid */}
           <div className="bc-floor absolute inset-x-0 bottom-0 h-[55%] overflow-hidden">
             <div className="bc-floor-grid absolute inset-x-0" />
           </div>
 
-          {/* embers */}
           <div className="absolute inset-0">
             {Array.from({ length: 12 }).map((_, i) => (
               <span
@@ -282,7 +255,6 @@ const BeyondCode = () => {
             ))}
           </div>
 
-          {/* vignette */}
           <div
             className="absolute inset-0"
             style={{
@@ -296,7 +268,7 @@ const BeyondCode = () => {
         <div
           data-beyond-ghost
           aria-hidden="true"
-          className="bc-ghost pointer-events-none absolute left-1/2 top-[46%] z-0 hidden -translate-x-1/2 -translate-y-1/2 select-none text-[14rem] font-black leading-none tracking-tighter md:block lg:text-[19rem]"
+          className="bc-ghost pointer-events-none absolute left-1/2 top-[42%] z-0 hidden -translate-x-1/2 -translate-y-1/2 select-none text-[13rem] font-black leading-none tracking-tighter md:block lg:text-[17rem]"
         >
           {currentPhoto.id}
         </div>
@@ -321,9 +293,9 @@ const BeyondCode = () => {
           </span>
         </div>
 
-        {/* CENTER STAGE */}
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center">
-          <div className="relative flex h-[42dvh] min-h-[250px] max-h-[500px] w-full items-center justify-center">
+        {/* CENTER STAGE + CAPTION */}
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 sm:gap-4">
+          <div className="relative flex h-[36dvh] min-h-[210px] max-h-[390px] w-full items-center justify-center sm:h-[40dvh] sm:max-h-[420px]">
             {/* orbit ring behind cards */}
             <svg
               data-beyond-ring
@@ -365,56 +337,39 @@ const BeyondCode = () => {
                   data-beyond-card
                   style={{
                     borderColor: isFocused
-                      ? `${ACCENT}aa`
-                      : "rgba(255,255,255,0.1)",
+                      ? `${ACCENT}bb`
+                      : "rgba(255,255,255,0.14)",
                     boxShadow: isFocused
-                      ? `0 30px 70px -14px rgba(0,0,0,0.95), 0 0 50px -6px ${ACCENT}66, inset 0 0 0 1px rgba(255,255,255,0.05)`
-                      : "0 14px 34px rgba(0,0,0,0.7)",
+                      ? `0 24px 55px -14px rgba(0,0,0,0.92), 0 0 38px -8px ${ACCENT}55`
+                      : "0 12px 28px rgba(0,0,0,0.65)",
                     transition:
-                      "border-color 0.4s ease, box-shadow 0.5s ease",
+                      "border-color 0.35s ease, box-shadow 0.4s ease",
                   }}
                   className="
-                    absolute aspect-[3/4] h-[30dvh] min-h-[190px] max-h-[360px]
+                    absolute aspect-[3/4] h-[33dvh] min-h-[206px] max-h-[378px]
                     overflow-hidden rounded-2xl border bg-[#0d0709]
-                    will-change-transform sm:rounded-3xl
+                    sm:h-[38dvh] sm:max-h-[400px] sm:rounded-3xl
                   "
                 >
                   <img
-                    data-beyond-img
                     src={photo.image}
                     alt={photo.title}
                     loading="eager"
-                    decoding="async"
+                    decoding="sync"
+                    fetchPriority="high"
                     draggable="false"
-                    className="h-full w-full select-none object-cover object-top will-change-transform"
+                    className="h-full w-full select-none object-cover object-top"
                   />
 
-                  {/* base darkening */}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
-
-                  {/* red tint at the bottom edge */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#E32636]/20 to-transparent" />
-
-                  {/* depth shade (driven by scroll) */}
+                  {/* depth shade on side cards only */}
                   <div
                     data-beyond-shade
                     className="pointer-events-none absolute inset-0 bg-[#050304]"
-                    style={{ opacity: index === 0 ? 0 : 0.62 }}
-                  />
-
-                  {/* light streak (driven by scroll) */}
-                  <div
-                    data-beyond-shine
-                    className="pointer-events-none absolute inset-y-0 -left-1/4 w-1/2"
-                    style={{
-                      background:
-                        "linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.0) 30%, rgba(255,210,214,0.28) 50%, rgba(255,255,255,0.0) 70%, transparent 100%)",
-                      opacity: 0,
-                    }}
+                    style={{ opacity: index === 0 ? 0 : 0.45 }}
                   />
 
                   {/* corner badge */}
-                  <div className="pointer-events-none absolute left-2.5 top-2.5 rounded-full border border-white/10 bg-black/60 px-2 py-0.5 text-[9px] font-bold tracking-widest text-white/85">
+                  <div className="pointer-events-none absolute left-2.5 top-2.5 rounded-full border border-white/15 bg-black/65 px-2 py-0.5 text-[9px] font-bold tracking-widest text-white/90">
                     {photo.id}
                   </div>
                 </div>
@@ -422,27 +377,27 @@ const BeyondCode = () => {
             })}
           </div>
 
-          {/* ACTIVE TEXT */}
+          {/* ACTIVE TEXT / CAPTION */}
           <div
             data-beyond-text
-            className="mt-4 max-w-xl px-3 text-center sm:mt-6"
+            className="relative z-20 max-w-xl shrink-0 px-3 text-center"
           >
             <span
-              className="mb-1.5 block text-[9px] font-bold tracking-[0.3em] sm:text-[10px]"
+              className="mb-1 block text-[9px] font-bold tracking-[0.3em] sm:text-[10px]"
               style={{ color: ACCENT }}
             >
               / {currentPhoto.id} — BEYOND THE CODE
             </span>
 
-            <h2 className="text-[clamp(1.65rem,5.5vw,3.5rem)] font-black uppercase leading-[0.98] tracking-[-0.04em] text-white">
+            <h2 className="text-[clamp(1.45rem,4.2vw,2.75rem)] font-black uppercase leading-[1.02] tracking-[-0.03em] text-white">
               {firstPart} <span style={{ color: ACCENT }}>{lastWord}</span>
             </h2>
 
-            <p className="mt-2 text-xs font-semibold tracking-wide text-white/90 sm:text-sm lg:text-base">
+            <p className="mt-1.5 text-xs font-semibold tracking-wide text-white/90 sm:text-sm">
               {currentPhoto.subtitle}
             </p>
 
-            <p className="mx-auto mt-1.5 max-w-md text-[11px] leading-5 text-white/70 sm:text-xs sm:leading-6">
+            <p className="mx-auto mt-1 max-w-md text-[11px] leading-5 text-white/75 sm:text-xs">
               {currentPhoto.description}
             </p>
           </div>
@@ -450,7 +405,7 @@ const BeyondCode = () => {
 
         {/* BOTTOM COUNTER + PROGRESS */}
         <div className="relative z-20 shrink-0">
-          <div className="mb-2.5 flex items-center justify-between text-[10px] font-bold tracking-[0.2em] text-white/50">
+          <div className="mb-2 flex items-center justify-between text-[10px] font-bold tracking-[0.2em] text-white/50">
             <span>PERSONAL SPACE</span>
             <span className="font-black tracking-widest text-white/80">
               {currentPhoto.id} / 0{TOTAL}
@@ -496,7 +451,6 @@ const BeyondCode = () => {
           50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
         }
 
-        /* perspective floor */
         .bc-floor {
           transform: perspective(520px) rotateX(62deg);
           transform-origin: 50% 100%;
@@ -520,7 +474,6 @@ const BeyondCode = () => {
           to { transform: translate3d(0, 64px, 0); }
         }
 
-        /* embers */
         .bc-ember {
           position: absolute;
           bottom: -10px;
